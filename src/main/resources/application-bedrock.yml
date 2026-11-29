@@ -3,6 +3,10 @@ spring:
         model:
             chat: bedrock-converse
             embedding: bedrock-titan
+            image: none
+            audio:
+                speech: none
+                transcription: none
         bedrock:
             aws:
                 region: ${AWS_REGION:ap-southeast-2}

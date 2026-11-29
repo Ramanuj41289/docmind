@@ -61,9 +61,17 @@ const getErrorMessage = (error: unknown): string => {
   return 'Upload failed.';
 };
 
+const createUploadId = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+
+  return `upload-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+};
+
 const createUploadItem = (file: File): UploadFileItem => ({
   file,
-  id: crypto.randomUUID(),
+  id: createUploadId(),
   name: file.name,
   size: file.size,
   progress: 0,

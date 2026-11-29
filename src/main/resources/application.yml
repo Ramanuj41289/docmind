@@ -4,14 +4,8 @@ spring:
     group:
       gpt:
         - dev
-      ollama:
-        - dev
   application:
     name: docmind-backend
-  ai:
-    model:
-      chat: openai
-      embedding: openai
 
 server:
   port: 8081

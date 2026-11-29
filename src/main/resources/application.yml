@@ -4,6 +4,8 @@ spring:
     group:
       gpt:
         - dev
+      prod:
+        - gpt
   application:
     name: docmind-backend
 

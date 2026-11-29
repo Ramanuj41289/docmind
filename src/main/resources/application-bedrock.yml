@@ -7,6 +7,8 @@ spring:
             audio:
                 speech: none
                 transcription: none
+        openai:
+            api-key: unused-in-bedrock-profile
         bedrock:
             aws:
                 region: ${AWS_REGION:ap-southeast-2}

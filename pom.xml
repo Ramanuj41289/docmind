@@ -108,6 +108,16 @@
 		        </exclusion>
 		    </exclusions>
 		</dependency>
+
+        <!-- Spring AI AWS Bedrock (Chat Converse + Titan Embeddings) -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-bedrock-converse</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-bedrock</artifactId>
+        </dependency>
         
         
 		<!-- Spring AI Session Memory with JDBC persistence -->

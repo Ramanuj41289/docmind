@@ -1,0 +1,23 @@
+spring:
+    ai:
+        model:
+            chat: bedrock-converse
+            embedding: bedrock-titan
+        bedrock:
+            aws:
+                region: ${AWS_REGION:ap-southeast-2}
+                access-key: ${AWS_ACCESS_KEY_ID:}
+                secret-key: ${AWS_SECRET_ACCESS_KEY:}
+            converse:
+                chat:
+                    options:
+                        model: ${BEDROCK_CHAT_MODEL:amazon.nova-micro-v1:0}
+                        temperature: 0.2
+            titan:
+                embedding:
+                    model: ${BEDROCK_EMBEDDING_MODEL:amazon.titan-embed-text-v2:0}
+
+        vectorstore:
+            pgvector:
+                dimensions: 1024
+                table-name: vector_store_bedrock

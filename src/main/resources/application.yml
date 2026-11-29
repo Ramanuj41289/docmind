@@ -3,9 +3,13 @@ spring:
     active: dev,gpt
     group:
       prod:
-        - gpt
+        - bedrock
   application:
     name: docmind-backend
+  ai:
+    model:
+      chat: openai
+      embedding: openai
 
 server:
   port: 8081

@@ -29,7 +29,7 @@ class AppPropertiesTest {
 		assertEquals(0.0, properties.getRag().getSimilarityThreshold());
 
 		assertEquals("*", properties.getCors().getAllowedOrigin());
-		assertEquals("GET, POST, PUT, DELETE, OPTIONS", properties.getCors().getAllowedMethods());
+		assertEquals("GET, POST, PUT, PATCH, DELETE, OPTIONS", properties.getCors().getAllowedMethods());
 		assertEquals("*", properties.getCors().getAllowedHeaders());
 		assertEquals(true, properties.getEval().isIncludeMetadata());
 		assertEquals(false, properties.getHitl().isRequireAdminRoleUpdateApproval());
@@ -86,7 +86,7 @@ class AppPropertiesTest {
 		assertEquals(0.0, properties.getRag().getSimilarityThreshold());
 
 		assertEquals("*", properties.getCors().getAllowedOrigin());
-		assertEquals("GET, POST, PUT, DELETE, OPTIONS", properties.getCors().getAllowedMethods());
+		assertEquals("GET, POST, PUT, PATCH, DELETE, OPTIONS", properties.getCors().getAllowedMethods());
 		assertEquals("*", properties.getCors().getAllowedHeaders());
 	}
 

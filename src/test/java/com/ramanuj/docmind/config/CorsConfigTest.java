@@ -21,7 +21,7 @@ class CorsConfigTest {
 
 		when(registry.addMapping("/**")).thenReturn(registration);
 		when(registration.allowedOriginPatterns("*")).thenReturn(registration);
-		when(registration.allowedMethods("GET", " POST", " PUT", " DELETE", " OPTIONS")).thenReturn(registration);
+		when(registration.allowedMethods("GET", " POST", " PUT", " PATCH", " DELETE", " OPTIONS")).thenReturn(registration);
 		when(registration.allowedHeaders("*")).thenReturn(registration);
 		when(registration.allowCredentials(true)).thenReturn(registration);
 
@@ -31,7 +31,7 @@ class CorsConfigTest {
 
 		verify(registry).addMapping("/**");
 		verify(registration).allowedOriginPatterns("*");
-		verify(registration).allowedMethods("GET", " POST", " PUT", " DELETE", " OPTIONS");
+		verify(registration).allowedMethods("GET", " POST", " PUT", " PATCH", " DELETE", " OPTIONS");
 		verify(registration).allowedHeaders("*");
 		verify(registration).allowCredentials(true);
 	}

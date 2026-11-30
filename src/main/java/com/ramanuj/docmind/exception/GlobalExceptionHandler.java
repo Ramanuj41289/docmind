@@ -23,143 +23,79 @@ import com.ramanuj.docmind.dto.ApiResponse;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(GlobalExceptionHandler.class);
+	private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ApiResponse<Void>> handleNotFound(
-            ResourceNotFoundException ex) {
+	@ExceptionHandler(GuardrailViolationException.class)
+	public ResponseEntity<ApiResponse<Void>> handleGuardrailViolation(GuardrailViolationException ex) {
+		logger.warn("Guardrail violation: {}", ex.getMessage());
+		return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+	}
 
-        logger.warn("Resource not found: {}", ex.getMessage());
+	@ExceptionHandler(ResourceNotFoundException.class)
+	public ResponseEntity<ApiResponse<Void>> handleNotFound(ResourceNotFoundException ex) {
+		logger.warn("Resource not found: {}", ex.getMessage());
+		return build(HttpStatus.NOT_FOUND, ex.getMessage());
+	}
 
-        return build(HttpStatus.NOT_FOUND, ex.getMessage());
-    }
+	@ExceptionHandler(DocumentProcessingException.class)
+	public ResponseEntity<ApiResponse<Void>> handleProcessingError(DocumentProcessingException ex) {
+		logger.error("Document processing failed", ex);
+		return build(HttpStatus.UNPROCESSABLE_CONTENT, "Failed to process document");
+	}
 
-    @ExceptionHandler(DocumentProcessingException.class)
-    public ResponseEntity<ApiResponse<Void>> handleProcessingError(
-            DocumentProcessingException ex) {
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiResponse<Void>> handleMaxSize(MaxUploadSizeExceededException ex) {
+		logger.warn("File size limit exceeded");
+		return build(HttpStatus.CONTENT_TOO_LARGE, "File size exceeds the allowed limit of 25MB");
+	}
 
-        logger.error("Document processing failed", ex);
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<ApiResponse<Map<String, String>>> handleValidation(MethodArgumentNotValidException ex) {
+		Map<String, String> errors = new LinkedHashMap<>();
+		for (FieldError error : ex.getBindingResult().getFieldErrors())
+			errors.putIfAbsent(error.getField(), error.getDefaultMessage());
+		return ResponseEntity.badRequest().body(ApiResponse.<Map<String, String>>builder().success(false)
+				.message("Validation failed").data(errors).timestamp(LocalDateTime.now()).build());
+	}
 
-        return build(
-                HttpStatus.UNPROCESSABLE_CONTENT,
-                "Failed to process document"
-        );
-    }
+	@ExceptionHandler(AccessDeniedException.class)
+	public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
+		logger.warn("Access denied: {}", ex.getMessage());
+		return build(HttpStatus.FORBIDDEN, "You do not have permission to access this resource");
+	}
 
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ApiResponse<Void>> handleMaxSize(
-            MaxUploadSizeExceededException ex) {
+	@ExceptionHandler(AuthenticationException.class)
+	public ResponseEntity<ApiResponse<Void>> handleAuthentication(AuthenticationException ex) {
+		logger.warn("Authentication failed: {}", ex.getClass().getSimpleName());
+		return build(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+	}
 
-        logger.warn("File size limit exceeded");
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex) {
+		logger.warn("Database constraint violation", ex);
+		return build(HttpStatus.CONFLICT, "A record with the same unique value already exists");
+	}
 
-        return build(
-                HttpStatus.CONTENT_TOO_LARGE,
-                "File size exceeds the allowed limit of 25MB"
-        );
-    }
+	@ExceptionHandler(IllegalArgumentException.class)
+	public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(IllegalArgumentException ex) {
+		logger.warn("Invalid request: {}", ex.getMessage());
+		return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+	}
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<Map<String, String>>> handleValidation(
-            MethodArgumentNotValidException ex) {
+	@ExceptionHandler(Exception.class)
+	public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
+		logger.error("Unexpected server error", ex);
+		return build(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
+	}
 
-        Map<String, String> errors = new LinkedHashMap<>();
+	private ResponseEntity<ApiResponse<Void>> build(HttpStatus status, String message) {
+		return ResponseEntity.status(status).body(ApiResponse.<Void>builder().success(false).message(message).data(null)
+				.timestamp(LocalDateTime.now()).build());
+	}
 
-        for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            errors.putIfAbsent(
-                    error.getField(),
-                    error.getDefaultMessage()
-            );
-        }
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.<Map<String, String>>builder()
-                        .success(false)
-                        .message("Validation failed")
-                        .data(errors)
-                        .timestamp(LocalDateTime.now())
-                        .build());
-    }
-
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiResponse<Void>> handleAccessDenied(
-            AccessDeniedException ex) {
-
-        logger.warn("Access denied: {}", ex.getMessage());
-
-        return build(
-                HttpStatus.FORBIDDEN,
-                "You do not have permission to access this resource"
-        );
-    }
-
-    @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ApiResponse<Void>> handleAuthentication(
-            AuthenticationException ex) {
-
-        logger.warn("Authentication failed: {}",
-                ex.getClass().getSimpleName());
-
-        return build(
-                HttpStatus.UNAUTHORIZED,
-                "Invalid username or password"
-        );
-    }
-
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(
-            DataIntegrityViolationException ex) {
-
-        logger.warn("Database constraint violation", ex);
-
-        return build(
-                HttpStatus.CONFLICT,
-                "A record with the same unique value already exists"
-        );
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(
-            IllegalArgumentException ex) {
-
-        logger.warn("Invalid request: {}", ex.getMessage());
-
-        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
-    }
-
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
-
-        logger.error("Unexpected server error", ex);
-
-        return build(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "An unexpected error occurred"
-        );
-    }
-
-    private ResponseEntity<ApiResponse<Void>> build(
-            HttpStatus status, String message) {
-
-        return ResponseEntity.status(status)
-                .body(ApiResponse.<Void>builder()
-                        .success(false)
-                        .message(message)
-                        .data(null)
-                        .timestamp(LocalDateTime.now())
-                        .build());
-    }
-    
-    @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<ApiResponse<Void>> handleConflictException(
-            ConflictException ex) {
-
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiResponse.<Void>builder()
-                        .success(false)
-                        .message(ex.getMessage())
-                        .data(null)
-                        .timestamp(LocalDateTime.now())
-                        .build());
-    }
+	@ExceptionHandler(ConflictException.class)
+	public ResponseEntity<ApiResponse<Void>> handleConflictException(ConflictException ex) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.<Void>builder().success(false)
+				.message(ex.getMessage()).data(null).timestamp(LocalDateTime.now()).build());
+	}
 }

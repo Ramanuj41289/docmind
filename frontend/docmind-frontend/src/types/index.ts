@@ -55,6 +55,9 @@ export interface Conversation {
   title?: string;
   createdAt?: string;
   updatedAt?: string;
+  activeDocumentId?: string | null;
+  compactedSummary?: string | null;
+  compactedUpToMessageId?: number | null;
 }
 
 export interface StoredChatMessage {
@@ -62,6 +65,31 @@ export interface StoredChatMessage {
   messageType: string;
   content: string;
   createdAt: string;
+  citations?: Citation[];
+}
+
+export interface CompactConversationResponse {
+  conversationId: string;
+  summary: string;
+  compactedUpToMessageId?: number | null;
+  summarizedMessageCount: number;
+}
+
+export interface ShareConversationResponse {
+  shareToken: string;
+  sharePath: string;
+  createdAt?: string;
+  expiresAt?: string | null;
+  active: boolean;
+}
+
+export interface SharedChatView {
+  shareToken: string;
+  title?: string;
+  activeDocumentId?: string | null;
+  compactedSummary?: string | null;
+  createdAt?: string;
+  messages: StoredChatMessage[];
 }
 
 // documentId is a UUID string (matches backend UUID type)

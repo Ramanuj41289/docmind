@@ -16,6 +16,16 @@ interface ChatState {
 
   fetchConversations: () => Promise<Conversation[]>;
   loadConversation: (conversationId: string) => Promise<ChatMessage[]>;
+  compactConversation: (conversationId: string) => Promise<{
+    conversationId: string;
+    summary: string;
+    compactedUpToMessageId?: number | null;
+    summarizedMessageCount: number;
+  }>;
+  updateConversationContext: (
+    conversationId: string,
+    documentId: string | null
+  ) => Promise<Conversation>;
   deleteConversation: (conversationId: string) => Promise<void>;
   startNewConversation: () => void;
   addMessages: (messages: ChatMessage | ChatMessage[]) => void;
@@ -63,12 +73,43 @@ const useChatStore = create<ChatState>((set) => ({
           ? 'user'
           : 'assistant',
       content: message.content || '',
-      citations: [],
+      citations: Array.isArray(message.citations) ? message.citations : [],
       createdAt: message.createdAt,
     }));
 
     set({ conversationId, messages });
     return messages;
+  },
+
+  compactConversation: async (conversationId) => {
+    const result = await docmindApi.compactConversation(conversationId);
+    set((state) => ({
+      conversations: state.conversations.map((conversation) =>
+        conversation.id === conversationId
+          ? {
+              ...conversation,
+              compactedSummary: result.summary,
+              compactedUpToMessageId: result.compactedUpToMessageId,
+            }
+          : conversation
+      ),
+    }));
+    return result;
+  },
+
+  updateConversationContext: async (conversationId, documentId) => {
+    const updated = await docmindApi.updateConversationContext(
+      conversationId,
+      documentId
+    );
+    set((state) => ({
+      conversations: state.conversations.map((conversation) =>
+        conversation.id === conversationId
+          ? { ...conversation, ...updated }
+          : conversation
+      ),
+    }));
+    return updated;
   },
 
   deleteConversation: async (conversationId) => {

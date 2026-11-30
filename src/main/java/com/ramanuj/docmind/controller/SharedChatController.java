@@ -1,0 +1,32 @@
+package com.ramanuj.docmind.controller;
+
+import java.time.LocalDateTime;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.ramanuj.docmind.dto.ApiResponse;
+import com.ramanuj.docmind.dto.SharedChatViewDto;
+import com.ramanuj.docmind.service.ConversationService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/v1/shared")
+@RequiredArgsConstructor
+public class SharedChatController {
+
+	private final ConversationService conversationService;
+
+	@Operation(summary = "Get shared conversation", description = "Public read-only endpoint for viewing a shared conversation by token.")
+	@GetMapping("/{shareToken}")
+	public ResponseEntity<ApiResponse<SharedChatViewDto>> getSharedConversation(@PathVariable String shareToken) {
+		SharedChatViewDto view = conversationService.getSharedConversation(shareToken);
+		return ResponseEntity.ok(ApiResponse.<SharedChatViewDto>builder().success(true).message("Shared conversation retrieved successfully")
+				.data(view).timestamp(LocalDateTime.now()).build());
+	}
+}

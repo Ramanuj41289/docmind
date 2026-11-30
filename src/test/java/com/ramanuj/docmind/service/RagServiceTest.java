@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_SELF;
@@ -260,8 +261,8 @@ class RagServiceTest {
 		verify(conversationRepository).save(any(Conversation.class));
 		verify(sessionHistoryMigrationService).ensureSessionReady(response.getConversationId(), user);
 		verify(conversationHistoryWriter).saveUserMessage(response.getConversationId(), "What was the revenue growth?");
-		verify(conversationHistoryWriter).saveAssistantMessage(response.getConversationId(),
-				"Revenue increased by 15%.");
+		verify(conversationHistoryWriter).saveAssistantMessage(eq(response.getConversationId()),
+				eq("Revenue increased by 15%."), anyList());
 	}
 
 	@Test
@@ -276,8 +277,8 @@ class RagServiceTest {
 		assertTrue(response.getCitations().isEmpty());
 		assertNotNull(response.getConversationId());
 		verify(conversationHistoryWriter).saveUserMessage(response.getConversationId(), "Explain the company");
-		verify(conversationHistoryWriter).saveAssistantMessage(response.getConversationId(),
-				"No relevant information was found.");
+		verify(conversationHistoryWriter).saveAssistantMessage(eq(response.getConversationId()),
+				eq("No relevant information was found."), anyList());
 	}
 
 	@Test
@@ -289,7 +290,7 @@ class RagServiceTest {
 		var response = ragService.askQuestion(request, user);
 		assertNotNull(response);
 		verify(conversationHistoryWriter).saveUserMessage(anyString(), eq("Explain the company"));
-		verify(conversationHistoryWriter, never()).saveAssistantMessage(anyString(), anyString());
+		verify(conversationHistoryWriter, never()).saveAssistantMessage(anyString(), anyString(), anyList());
 	}
 
 	@Test
@@ -335,7 +336,7 @@ class RagServiceTest {
 		verify(sessionHistoryMigrationService).ensureSessionReady(conversationIdCaptor.capture(), eq(user));
 		String conversationId = conversationIdCaptor.getValue();
 		verify(conversationHistoryWriter).saveUserMessage(conversationId, "Summarize the document");
-		verify(conversationHistoryWriter).saveAssistantMessage(conversationId, "Revenue increased by 15%.");
+		verify(conversationHistoryWriter).saveAssistantMessage(eq(conversationId), eq("Revenue increased by 15%."), anyList());
 	}
 
 	@Test
@@ -347,7 +348,7 @@ class RagServiceTest {
 		assertThrows(IllegalStateException.class,
 				() -> ragService.streamQuestionAnswer(request, user).collectList().block());
 		verify(conversationHistoryWriter).saveUserMessage(anyString(), eq("Summarize the document"));
-		verify(conversationHistoryWriter, never()).saveAssistantMessage(anyString(), anyString());
+		verify(conversationHistoryWriter, never()).saveAssistantMessage(anyString(), anyString(), anyList());
 	}
 
 	@Test
@@ -359,7 +360,7 @@ class RagServiceTest {
 		String firstToken = ragService.streamQuestionAnswer(request, user).take(1).blockFirst();
 		assertEquals("First token", firstToken);
 		verify(conversationHistoryWriter).saveUserMessage(anyString(), eq("Summarize the document"));
-		verify(conversationHistoryWriter, never()).saveAssistantMessage(anyString(), anyString());
+		verify(conversationHistoryWriter, never()).saveAssistantMessage(anyString(), anyString(), anyList());
 	}
 
 	@Test
@@ -372,7 +373,7 @@ class RagServiceTest {
 		response.collectList().block();
 		response.collectList().block();
 		verify(conversationHistoryWriter, times(2)).saveUserMessage(anyString(), eq("Test subscription"));
-		verify(conversationHistoryWriter, times(2)).saveAssistantMessage(anyString(), eq("Answer"));
+		verify(conversationHistoryWriter, times(2)).saveAssistantMessage(anyString(), eq("Answer"), anyList());
 	}
 
 	// --------------------------------------------------
@@ -434,7 +435,7 @@ class RagServiceTest {
 		ragService.askQuestion(request, user);
 		verify(sessionHistoryMigrationService).ensureSessionReady(conversationId, user);
 		verify(conversationHistoryWriter).saveUserMessage(conversationId, "Explain the document");
-		verify(conversationHistoryWriter).saveAssistantMessage(conversationId, "Test answer");
+		verify(conversationHistoryWriter).saveAssistantMessage(eq(conversationId), eq("Test answer"), anyList());
 	}
 
 	// --------------------------------------------------

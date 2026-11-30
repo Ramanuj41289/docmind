@@ -39,7 +39,7 @@ import com.ramanuj.docmind.exception.VectorSearchException;
 import com.ramanuj.docmind.repository.ConversationRepository;
 
 @DataJpaTest
-@Import({ RagService.class, AppProperties.class })
+@Import({ RagService.class, AppProperties.class, GuardrailService.class })
 class RagServiceIntegrationTest {
 
 	@Autowired

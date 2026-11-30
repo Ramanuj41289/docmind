@@ -1,4 +1,4 @@
-package com.ramanuj.docmind.entity;
+																																																																																																																package com.ramanuj.docmind.entity;
 
 import java.time.LocalDateTime;
 
@@ -42,6 +42,9 @@ public class ChatMessage {
 
 	@Column(columnDefinition = "TEXT", nullable = false)
 	private String content;
+	
+	@Column(name = "citations_json", columnDefinition = "TEXT")
+	private String citationsJson;
 
 	@Column(nullable = false, updatable = false)
 	private LocalDateTime createdAt;

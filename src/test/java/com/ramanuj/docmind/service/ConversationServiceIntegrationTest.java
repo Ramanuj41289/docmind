@@ -14,8 +14,10 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.session.SessionService;
 
+import com.ramanuj.docmind.config.AppProperties;
 import com.ramanuj.docmind.dto.ChatMessageDto;
 import com.ramanuj.docmind.dto.ConversationDto;
 import com.ramanuj.docmind.entity.ChatMessage;
@@ -27,6 +29,8 @@ import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.ChatMessageRepository;
 import com.ramanuj.docmind.repository.ConversationRepository;
 
+import tools.jackson.databind.ObjectMapper;
+
 @DataJpaTest
 @Import(ConversationService.class)
 class ConversationServiceIntegrationTest {
@@ -36,6 +40,15 @@ class ConversationServiceIntegrationTest {
 
 	@MockitoBean
 	private SessionService sessionService;
+
+	@MockitoBean
+	private AppProperties appProperties;
+
+	@MockitoBean
+	private ChatClient chatClient;
+
+	@MockitoBean
+	private ObjectMapper objectMapper;
 
 	@Autowired
 	private TestEntityManager entityManager;

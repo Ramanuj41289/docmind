@@ -3,6 +3,7 @@ package com.ramanuj.docmind.entity;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -47,4 +48,13 @@ public class Conversation {
     @OneToMany(mappedBy = "conversation", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<ChatMessage> messages = new ArrayList<>();
+    
+    @Column(name = "active_document_id")
+    private UUID activeDocumentId;
+
+    @Column(name = "compacted_summary", columnDefinition = "TEXT")
+    private String compactedSummary;
+
+    @Column(name = "compacted_up_to_message_id")
+    private Long compactedUpToMessageId;
 }

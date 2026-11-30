@@ -27,6 +27,7 @@ import type {
     Conversation,
     Document as AppDocument,
     SearchMatch,
+    SharedChatView,
     StreamMetadata,
     User
 } from './types';
@@ -88,6 +89,12 @@ export default function App() {
     const loadConversation = useChatStore(
         (state) => state.loadConversation
     );
+    const compactConversation = useChatStore(
+        (state) => state.compactConversation
+    );
+    const updateConversationContext = useChatStore(
+        (state) => state.updateConversationContext
+    );
     const removeConversation = useChatStore(
         (state) => state.deleteConversation
     );
@@ -125,6 +132,9 @@ export default function App() {
 
     const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
     const [adminPanelOpen, setAdminPanelOpen] = useState<boolean>(false);
+    const [isCompacting, setIsCompacting] = useState<boolean>(false);
+    const [isSharing, setIsSharing] = useState<boolean>(false);
+    const [sharedView, setSharedView] = useState<SharedChatView | null>(null);
 
     const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -256,6 +266,35 @@ export default function App() {
         clearChat
     ]);
 
+    // Load shared read-only conversation when ?share=<token> is in the URL.
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const shareToken = params.get('share');
+        if (!shareToken) {
+            setSharedView(null);
+            return;
+        }
+
+        let active = true;
+        void (async () => {
+            try {
+                const view = await docmindApi.getSharedConversation(shareToken);
+                if (active) {
+                    setSharedView(view);
+                }
+            } catch (error: unknown) {
+                if (active) {
+                    setSharedView(null);
+                    showToast(getApiErrorMessage(error), 'error');
+                }
+            }
+        })();
+
+        return () => {
+            active = false;
+        };
+    }, [location.search, showToast]);
+
     // Login handler.
     const handleLoginSuccess = async (authenticatedUser: User): Promise<void> => {
         loginUser(docmindApi.getCurrentUser() || authenticatedUser);
@@ -315,16 +354,28 @@ export default function App() {
         }
     };
 
-    // Select document.
-    const handleSelectDocument = (document: AppDocument | null): void => {
+    // Select document (switches context in-place if inside an active conversation).
+    const handleSelectDocument = async (document: AppDocument | null): Promise<void> => {
         selectDocument(document);
-        startNewConversation();
+        if (conversationId && messages.length > 0) {
+            try {
+                await updateConversationContext(conversationId, document?.id || null);
+                showToast(
+                    document
+                        ? `Switched context to ${document.filename || document.fileName}.`
+                        : 'Switched context to all uploaded documents.',
+                    'info'
+                );
+            } catch (error: unknown) {
+                showToast(getApiErrorMessage(error), 'error');
+            }
+        }
     };
 
     // Send chat message.
     const handleSendMessage = async (
         text: string,
-        documentIdOverride?: number | null
+        documentIdOverride?: string | null
     ): Promise<void> => {
         if (!text.trim() || isLoading) return;
 
@@ -428,11 +479,65 @@ export default function App() {
         if (isLoading) return;
 
         try {
+            if (sharedView) {
+                setSharedView(null);
+                navigate('/');
+            }
             await loadConversation(conversation.id);
-            selectDocument(null);
+            const matchedDoc = conversation.activeDocumentId
+                ? documents.find((doc) => doc.id === conversation.activeDocumentId) || null
+                : null;
+            selectDocument(matchedDoc);
         } catch (error: unknown) {
             showToast(getApiErrorMessage(error), 'error');
         }
+    };
+
+    const handleCompactChat = async (): Promise<void> => {
+        if (!conversationId || isCompacting || isLoading) return;
+        setIsCompacting(true);
+        try {
+            const result = await compactConversation(conversationId);
+            if (result.summarizedMessageCount > 0) {
+                showToast(
+                    `Compacted ${result.summarizedMessageCount} older message(s) into a summary.`,
+                    'success'
+                );
+            } else {
+                showToast(
+                    'Conversation is already compact (10 or fewer recent messages).',
+                    'info'
+                );
+            }
+        } catch (error: unknown) {
+            showToast(getApiErrorMessage(error), 'error');
+        } finally {
+            setIsCompacting(false);
+        }
+    };
+
+    const handleShareChat = async (): Promise<void> => {
+        if (!conversationId || isSharing || isLoading) return;
+        setIsSharing(true);
+        try {
+            const share = await docmindApi.shareConversation(conversationId);
+            const shareUrl = `${window.location.origin}${share.sharePath}`;
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(shareUrl);
+                showToast('Share link copied to clipboard.', 'success');
+            } else {
+                showToast(`Share link ready: ${shareUrl}`, 'success');
+            }
+        } catch (error: unknown) {
+            showToast(getApiErrorMessage(error), 'error');
+        } finally {
+            setIsSharing(false);
+        }
+    };
+
+    const handleExitSharedView = (): void => {
+        setSharedView(null);
+        navigate('/');
     };
 
     // Delete conversation.
@@ -582,11 +687,42 @@ export default function App() {
                     />
 
                     <ChatArea
-                        messages={messages}
+                        messages={
+                            sharedView
+                                ? sharedView.messages.map((m) => ({
+                                      id: m.id,
+                                      role:
+                                          String(m.messageType).toUpperCase() === 'USER'
+                                              ? 'user'
+                                              : 'assistant',
+                                      content: m.content || '',
+                                      citations: Array.isArray(m.citations) ? m.citations : [],
+                                      createdAt: m.createdAt
+                                  }))
+                                : messages
+                        }
                         onSendMessage={(message: string) => {
                             void handleSendMessage(message);
                         }}
                         selectedDoc={selectedDoc}
+                        conversationId={conversationId}
+                        compactedSummary={
+                            sharedView
+                                ? sharedView.compactedSummary || null
+                                : conversations.find((c) => c.id === conversationId)
+                                      ?.compactedSummary || null
+                        }
+                        onCompactChat={() => {
+                            void handleCompactChat();
+                        }}
+                        onShareChat={() => {
+                            void handleShareChat();
+                        }}
+                        isCompacting={isCompacting}
+                        isSharing={isSharing}
+                        readOnly={Boolean(sharedView)}
+                        sharedTitle={sharedView?.title || null}
+                        onExitSharedView={handleExitSharedView}
                         streamTokens={streamTokens}
                         setStreamTokens={setStreamTokens}
                         onClearChat={handleClearChat}

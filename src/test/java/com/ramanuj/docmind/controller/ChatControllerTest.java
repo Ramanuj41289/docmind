@@ -8,12 +8,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +34,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ramanuj.docmind.dto.ChatMessageDto;
 import com.ramanuj.docmind.dto.ChatRequestDto;
 import com.ramanuj.docmind.dto.ChatResponseDto;
+import com.ramanuj.docmind.dto.CompactConversationResponseDto;
 import com.ramanuj.docmind.dto.ConversationDto;
+import com.ramanuj.docmind.dto.ShareConversationResponseDto;
 import com.ramanuj.docmind.dto.SearchRequestDto;
 import com.ramanuj.docmind.dto.SearchResultDto;
 import com.ramanuj.docmind.entity.MessageType;
@@ -218,5 +222,40 @@ class ChatControllerTest {
 				.andExpect(jsonPath("$.data.question").value("Question cannot be empty"));
 
 		verifyNoInteractions(ragService);
+	}
+
+	@Test
+	void compactConversation_shouldReturnSummary() throws Exception {
+		var dto = new CompactConversationResponseDto("conv-1", "Short summary", 10L, 4);
+		when(conversationService.compactConversation("conv-1", user)).thenReturn(dto);
+		mockMvc.perform(post("/api/v1/chat/conversations/conv-1/compact").principal(authentication))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data.summary").value("Short summary"));
+	}
+
+	@Test
+	void updateConversationContext_shouldReturnUpdatedConversation() throws Exception {
+		UUID docId = UUID.randomUUID();
+		var dto = new ConversationDto("conv-1", "Title", LocalDateTime.now(), LocalDateTime.now(), docId, null, null);
+		when(conversationService.updateConversationContext("conv-1", docId, user)).thenReturn(dto);
+		mockMvc.perform(patch("/api/v1/chat/conversations/conv-1/context").principal(authentication)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"documentId\":\"" + docId + "\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.activeDocumentId").value(docId.toString()));
+	}
+
+	@Test
+	void shareAndRevokeConversation_shouldSucceed() throws Exception {
+		var shareDto = new ShareConversationResponseDto("tok1", "/?share=tok1", LocalDateTime.now(), null, true);
+		when(conversationService.shareConversation("conv-1", user)).thenReturn(shareDto);
+		mockMvc.perform(post("/api/v1/chat/conversations/conv-1/share").principal(authentication))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.shareToken").value("tok1"));
+		mockMvc.perform(delete("/api/v1/chat/conversations/conv-1/share").principal(authentication))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true));
+		verify(conversationService).revokeShare("conv-1", user);
 	}
 }

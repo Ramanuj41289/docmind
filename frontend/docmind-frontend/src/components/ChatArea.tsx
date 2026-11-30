@@ -28,7 +28,9 @@ import {
     ChevronDown,
     ChevronUp,
     BookOpen,
-    Loader2
+    Loader2,
+    Minimize2,
+    Share2
 } from 'lucide-react';
 
 import { FEATURE_TEMPLATES } from '../constants/templates';
@@ -60,6 +62,15 @@ interface ChatAreaProps {
     messages: ChatAreaMessage[];
     onSendMessage: (message: string) => void;
     selectedDoc: Document | null;
+    conversationId?: string | null;
+    compactedSummary?: string | null;
+    onCompactChat?: () => void;
+    onShareChat?: () => void;
+    isCompacting?: boolean;
+    isSharing?: boolean;
+    readOnly?: boolean;
+    sharedTitle?: string | null;
+    onExitSharedView?: () => void;
     streamTokens: boolean;
     setStreamTokens: (enabled: boolean) => void;
     onClearChat: () => void;
@@ -79,6 +90,15 @@ export default function ChatArea({
     messages,
     onSendMessage,
     selectedDoc,
+    conversationId,
+    compactedSummary,
+    onCompactChat,
+    onShareChat,
+    isCompacting = false,
+    isSharing = false,
+    readOnly = false,
+    sharedTitle,
+    onExitSharedView,
     streamTokens,
     setStreamTokens,
     onClearChat,
@@ -201,39 +221,79 @@ export default function ChatArea({
 
                 {/* Context Indicator */}
                 <div className="flex items-center gap-2 text-xs min-w-0">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0" />
+                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${readOnly ? 'bg-amber-400' : 'bg-emerald-400'}`} />
 
                     <span className="text-slate-400 flex-shrink-0">
-                        Context:
+                        {readOnly ? 'Shared View:' : 'Context:'}
                     </span>
 
                     <span className="text-slate-200 font-semibold truncate max-w-md">
-                        {selectedDoc
-                            ? selectedDoc.filename || selectedDoc.fileName
-                            : 'All Uploaded Documents'}
+                        {readOnly
+                            ? sharedTitle || 'Shared Conversation (Read-only)'
+                            : selectedDoc
+                                ? selectedDoc.filename || selectedDoc.fileName
+                                : 'All Uploaded Documents'}
                     </span>
                 </div>
 
                 {/* Right Controls */}
                 <div className="flex items-center gap-3 md:gap-4 flex-shrink-0">
 
-                    {/* Stream Tokens */}
-                    <label className="flex items-center gap-2 cursor-pointer text-xs select-none text-slate-300">
-                        <span className="text-slate-400 hidden sm:inline">
-                            Stream Tokens
-                        </span>
+                    {!readOnly && (
+                        <>
+                            {/* Stream Tokens */}
+                            <label className="flex items-center gap-2 cursor-pointer text-xs select-none text-slate-300">
+                                <span className="text-slate-400 hidden sm:inline">
+                                    Stream Tokens
+                                </span>
 
-                        <div className="relative inline-flex items-center">
-                            <input
-                                type="checkbox"
-                                checked={streamTokens}
-                                onChange={(e) => setStreamTokens(e.target.checked)}
-                                className="sr-only peer"
-                            />
+                                <div className="relative inline-flex items-center">
+                                    <input
+                                        type="checkbox"
+                                        checked={streamTokens}
+                                        onChange={(e) => setStreamTokens(e.target.checked)}
+                                        className="sr-only peer"
+                                    />
 
-                            <div className="w-9 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600" />
-                        </div>
-                    </label>
+                                    <div className="w-9 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600" />
+                                </div>
+                            </label>
+
+                            {/* Compact */}
+                            {conversationId && onCompactChat && (
+                                <button
+                                    onClick={onCompactChat}
+                                    disabled={messages.length === 0 || isCompacting || isLoading}
+                                    className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
+                                    title="Compact older messages into a summary"
+                                >
+                                    {isCompacting ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                        <Minimize2 className="w-3.5 h-3.5" />
+                                    )}
+                                    <span className="hidden sm:inline">Compact</span>
+                                </button>
+                            )}
+
+                            {/* Share */}
+                            {conversationId && onShareChat && (
+                                <button
+                                    onClick={onShareChat}
+                                    disabled={messages.length === 0 || isSharing || isLoading}
+                                    className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
+                                    title="Create and copy a read-only share link"
+                                >
+                                    {isSharing ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                        <Share2 className="w-3.5 h-3.5" />
+                                    )}
+                                    <span className="hidden sm:inline">Share</span>
+                                </button>
+                            )}
+                        </>
+                    )}
 
                     {/* Export */}
                     <button
@@ -246,21 +306,41 @@ export default function ChatArea({
                         <span className="hidden sm:inline">Export</span>
                     </button>
 
-                    {/* Clear */}
-                    <button
-                        onClick={onClearChat}
-                        disabled={messages.length === 0}
-                        className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
-                        title="Clear chat history"
-                    >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Clear</span>
-                    </button>
+                    {readOnly && onExitSharedView ? (
+                        <button
+                            onClick={onExitSharedView}
+                            className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
+                        >
+                            Exit Shared View
+                        </button>
+                    ) : (
+                        /* Clear */
+                        <button
+                            onClick={onClearChat}
+                            disabled={messages.length === 0}
+                            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
+                            title="Clear chat history"
+                        >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Clear</span>
+                        </button>
+                    )}
                 </div>
             </div>
 
             {/* Messages Scroll Area */}
             <div className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto px-3 md:px-6 py-6">
+
+                {compactedSummary && (
+                    <div className="max-w-4xl mx-auto mb-4 rounded-xl border border-indigo-500/30 bg-indigo-950/30 px-4 py-3 text-xs text-indigo-200">
+                        <div className="font-semibold text-indigo-300 mb-1">
+                            Compacted Conversation Summary
+                        </div>
+                        <p className="text-slate-300 whitespace-pre-wrap leading-relaxed">
+                            {compactedSummary}
+                        </p>
+                    </div>
+                )}
 
                 {messages.length === 0 ? (
 
@@ -523,6 +603,11 @@ export default function ChatArea({
             </div>
 
             {/* Bottom Chat Input */}
+            {readOnly ? (
+                <div className="p-3 md:p-4 bg-[#0b1120] border-t border-slate-800/80 text-center text-xs text-slate-400">
+                    This is a read-only shared conversation.
+                </div>
+            ) : (
             <div className="p-3 md:p-4 bg-[#0b1120] border-t border-slate-800/80">
 
                 <div className="max-w-4xl mx-auto min-w-0">
@@ -590,6 +675,7 @@ export default function ChatArea({
 
                 </div>
             </div>
+            )}
 
         </main>
     );

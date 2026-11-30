@@ -6,11 +6,14 @@ import type {
   AuthResult,
   ChatRequest,
   ChatResponse,
+  CompactConversationResponse,
   Conversation,
   Document as DocMindDocument,
   SearchMatch,
   SearchRequest,
   SearchResponse,
+  ShareConversationResponse,
+  SharedChatView,
   StoredChatMessage,
   StreamMetadata,
   User,
@@ -428,6 +431,36 @@ export const docmindApi = {
       await api.delete(
         `/api/v1/chat/conversations/${conversationId}`
       )
+    );
+  },
+
+  async compactConversation(conversationId: string): Promise<CompactConversationResponse> {
+    return unwrap<CompactConversationResponse>(
+      await api.post(`/api/v1/chat/conversations/${conversationId}/compact`)
+    );
+  },
+
+  async updateConversationContext(conversationId: string, documentId: string | null): Promise<Conversation> {
+    return unwrap<Conversation>(
+      await api.patch(`/api/v1/chat/conversations/${conversationId}/context`, { documentId })
+    );
+  },
+
+  async shareConversation(conversationId: string): Promise<ShareConversationResponse> {
+    return unwrap<ShareConversationResponse>(
+      await api.post(`/api/v1/chat/conversations/${conversationId}/share`)
+    );
+  },
+
+  async revokeShare(conversationId: string): Promise<unknown> {
+    return unwrap<unknown>(
+      await api.delete(`/api/v1/chat/conversations/${conversationId}/share`)
+    );
+  },
+
+  async getSharedConversation(shareToken: string): Promise<SharedChatView> {
+    return unwrap<SharedChatView>(
+      await api.get(`/api/v1/shared/${encodeURIComponent(shareToken)}`)
     );
   },
 

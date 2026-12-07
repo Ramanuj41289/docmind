@@ -34,11 +34,8 @@ public class DocMindMcpTools {
 	private final ConversationService conversationService;
 	private final GuardrailService guardrailService;
 
-	public DocMindMcpTools(
-			DocumentMetadataRepository documentMetadataRepository,
-			@Lazy RagService ragService,
-			@Lazy ConversationService conversationService,
-			GuardrailService guardrailService) {
+	public DocMindMcpTools(DocumentMetadataRepository documentMetadataRepository, @Lazy RagService ragService,
+			@Lazy ConversationService conversationService, GuardrailService guardrailService) {
 		this.documentMetadataRepository = documentMetadataRepository;
 		this.ragService = ragService;
 		this.conversationService = conversationService;
@@ -61,19 +58,14 @@ public class DocMindMcpTools {
 	}
 
 	@Tool(name = "search_documents", description = "Perform semantic similarity search across indexed document chunks.")
-	public SearchResultDto searchDocuments(
-			@ToolParam(description = "Natural-language search query") String query,
+	public SearchResultDto searchDocuments(@ToolParam(description = "Natural-language search query") String query,
 			@ToolParam(description = "Optional UUID of a specific document", required = false) String documentId,
 			@ToolParam(description = "Maximum number of chunks (1-50)", required = false) Integer topK) {
 		requireToolAllowed("search_documents");
 		User user = requireAuthenticatedUser();
 		UUID parsedDocId = parseOptionalUuid(documentId);
 		String safeQuery = guardrailService.validateAndSanitizeInput(query);
-		SearchRequestDto req = SearchRequestDto.builder()
-				.query(safeQuery)
-				.documentId(parsedDocId)
-				.topK(topK)
-				.build();
+		SearchRequestDto req = SearchRequestDto.builder().query(safeQuery).documentId(parsedDocId).topK(topK).build();
 		return ragService.searchSimilarChunks(req, user);
 	}
 
@@ -85,11 +77,8 @@ public class DocMindMcpTools {
 		requireToolAllowed("ask_docmind");
 		User user = requireAuthenticatedUser();
 		UUID parsedDocId = parseOptionalUuid(documentId);
-		ChatRequestDto req = ChatRequestDto.builder()
-				.question(question)
-				.conversationId(conversationId)
-				.documentId(parsedDocId)
-				.build();
+		ChatRequestDto req = ChatRequestDto.builder().question(question).conversationId(conversationId)
+				.documentId(parsedDocId).build();
 		return ragService.askQuestion(req, user);
 	}
 
@@ -102,23 +91,20 @@ public class DocMindMcpTools {
 	}
 
 	private void requireToolAllowed(String toolName) {
-		if (!guardrailService.isToolAllowed(toolName)) {
+		if (!guardrailService.isToolAllowed(toolName))
 			throw new GuardrailViolationException("MCP tool is not in allowlist: " + toolName);
-		}
 	}
 
 	private User requireAuthenticatedUser() {
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-		if (auth != null && auth.getPrincipal() instanceof User user) {
+		if (auth != null && auth.getPrincipal() instanceof User user)
 			return user;
-		}
 		throw new AccessDeniedException("Authenticated user is required for MCP tool execution");
 	}
 
 	private UUID parseOptionalUuid(String raw) {
-		if (raw == null || raw.isBlank()) {
+		if (raw == null || raw.isBlank())
 			return null;
-		}
 		return UUID.fromString(raw.trim());
 	}
 }

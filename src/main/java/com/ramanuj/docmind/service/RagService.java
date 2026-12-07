@@ -61,18 +61,16 @@ public class RagService {
 	private final ConversationHistoryWriter conversationHistoryWriter;
 	private final GuardrailService guardrailService;
 
-	public RagService(VectorStore vectorStore, AppProperties appProperties, ChatClient chatClient,
-			ConversationRepository conversationRepository, DocumentMetadataRepository documentMetadataRepository,
-			SessionHistoryMigrationService sessionHistoryMigrationService,
+	public RagService(VectorStore vectorStore, AppProperties appProperties, ChatClient chatClient, 	ConversationRepository conversationRepository,
+			DocumentMetadataRepository documentMetadataRepository,SessionHistoryMigrationService sessionHistoryMigrationService,
 			ConversationHistoryWriter conversationHistoryWriter) {
 		this(vectorStore, appProperties, chatClient, conversationRepository, documentMetadataRepository,
 				sessionHistoryMigrationService, conversationHistoryWriter, null);
 	}
 
 	@Autowired
-	public RagService(VectorStore vectorStore, AppProperties appProperties, ChatClient chatClient,
-			ConversationRepository conversationRepository, DocumentMetadataRepository documentMetadataRepository,
-			SessionHistoryMigrationService sessionHistoryMigrationService,
+	public RagService(VectorStore vectorStore, AppProperties appProperties, ChatClient chatClient, ConversationRepository conversationRepository, 
+			DocumentMetadataRepository documentMetadataRepository, SessionHistoryMigrationService sessionHistoryMigrationService,
 			ConversationHistoryWriter conversationHistoryWriter, GuardrailService guardrailService) {
 		this.vectorStore = vectorStore;
 		this.appProperties = appProperties;
@@ -93,8 +91,7 @@ public class RagService {
 		long startTime = System.currentTimeMillis();
 		String conversationId = resolveConversationId(request.getConversationId());
 		logger.info("Starting askQuestion for userId={}, conversationId={}", user.getId(), conversationId);
-		Conversation conversation = ensureConversationExists(conversationId, user, request.getQuestion(),
-				request.getDocumentId());
+		Conversation conversation = ensureConversationExists(conversationId, user, request.getQuestion(), request.getDocumentId());
 		UUID effectiveDocumentId = request.getDocumentId() != null ? request.getDocumentId()
 				: conversation.getActiveDocumentId();
 		String compactedSummary = resolveCompactedSummary(conversation);
@@ -103,9 +100,8 @@ public class RagService {
 				request.getTopK(), request.getMinSimilarity(), user);
 		List<CitationDto> citations = retrieved.stream().map(this::mapToCitation).toList();
 		String context = buildContextString(retrieved);
-		String sanitizedQuestion = guardrailService != null
-				? guardrailService.validateAndSanitizeInput(request.getQuestion())
-				: request.getQuestion();
+		String sanitizedQuestion = guardrailService != null ? guardrailService
+				.validateAndSanitizeInput(request.getQuestion()) : request.getQuestion();
 
 		// Persist the user message independently of the LLM response.
 		conversationHistoryWriter.saveUserMessage(conversationId, sanitizedQuestion);
@@ -117,19 +113,16 @@ public class RagService {
 					.responseTimeMs(refusalTime).build();
 		}
 		String rawAnswer = chatClient.prompt()
-				.system(system -> system.text(RAG_SYSTEM_PROMPT).param("doc_context", context)
-						.param("compacted_summary", compactedSummary))
+				.system(system -> system.text(RAG_SYSTEM_PROMPT).param("doc_context", context).param("compacted_summary", compactedSummary))
 				.user(sanitizedQuestion).advisors(SessionAdvisors.session(conversationId)).call().content();
 		String answer = guardrailService != null ? guardrailService.sanitizeOutput(rawAnswer) : rawAnswer;
 		if (answer != null && !answer.isBlank()) {
 			conversationHistoryWriter.saveAssistantMessage(conversationId, answer, citations);
 		}
 		long responseTime = System.currentTimeMillis() - startTime;
-		logger.info("askQuestion completed for userId={}, conversationId={}, responseTime={}ms", user.getId(),
-				conversationId, responseTime);
-		Map<String, Object> evalMetadata = appProperties.getEval().isIncludeMetadata()
-				? buildEvalMetadata(retrieved, citations, answer, responseTime)
-				: null;
+		logger.info("askQuestion completed for userId={}, conversationId={}, responseTime={}ms", user.getId(), conversationId, responseTime);
+		Map<String, Object> evalMetadata = appProperties.getEval().isIncludeMetadata() ? buildEvalMetadata(retrieved, citations, 
+				answer, responseTime) : null;
 		return ChatResponseDto.builder().answer(answer).conversationId(conversationId).citations(citations)
 				.responseTimeMs(responseTime).evalMetadata(evalMetadata).build();
 	}
@@ -140,30 +133,35 @@ public class RagService {
 	public Flux<String> streamQuestionAnswer(ChatRequestDto request, User user) {
 		validateUser(user);
 		validateRequest(request);
+		String sanitizedQuestion = guardrailService != null ? guardrailService.
+				validateAndSanitizeInput(request.getQuestion()) : request.getQuestion();
 		String conversationId = resolveConversationId(request.getConversationId());
-		Conversation conversation = ensureConversationExists(conversationId, user, request.getQuestion(),
-				request.getDocumentId());
-		UUID effectiveDocumentId = request.getDocumentId() != null ? request.getDocumentId()
-				: conversation.getActiveDocumentId();
+		Conversation conversation = ensureConversationExists(conversationId, user, sanitizedQuestion, request.getDocumentId());
+		UUID effectiveDocumentId = request.getDocumentId() != null ? request.getDocumentId() : conversation.getActiveDocumentId();
 		String compactedSummary = resolveCompactedSummary(conversation);
 		sessionHistoryMigrationService.ensureSessionReady(conversationId, user);
-		List<Document> retrieved = retrieveRelevantDocuments(request.getQuestion(), effectiveDocumentId,
+		List<Document> retrieved = retrieveRelevantDocuments(sanitizedQuestion, effectiveDocumentId, 
 				request.getTopK(), request.getMinSimilarity(), user);
 		List<CitationDto> citations = retrieved.stream().map(this::mapToCitation).toList();
 		String context = buildContextString(retrieved);
 		logger.info("Starting streamQuestionAnswer for userId={}, conversationId={}", user.getId(), conversationId);
 		return Flux.defer(() -> {
-			conversationHistoryWriter.saveUserMessage(conversationId, request.getQuestion());
+			conversationHistoryWriter.saveUserMessage(conversationId, sanitizedQuestion);
+			if (guardrailService != null && !guardrailService.hasSufficientRetrievalContext(retrieved, effectiveDocumentId)) {
+				String refusal = GuardrailService.EMPTY_DOC_CONTEXT_REFUSAL;
+				conversationHistoryWriter.saveAssistantMessage(conversationId, refusal, citations);
+				return Flux.just(refusal);
+			}
 			StringBuilder answerBuffer = new StringBuilder();
 			return chatClient.prompt()
-					.system(system -> system.text(RAG_SYSTEM_PROMPT).param("doc_context", context)
-							.param("compacted_summary", compactedSummary))
-					.user(request.getQuestion()).advisors(SessionAdvisors.session(conversationId)).stream().content()
+					.system(system -> system.text(RAG_SYSTEM_PROMPT).param("doc_context", context).param("compacted_summary", compactedSummary))
+					.user(sanitizedQuestion).advisors(SessionAdvisors.session(conversationId)).stream().content()
 					.doOnNext(token -> {
 						if (token != null)
 							answerBuffer.append(token);
 					}).doOnComplete(() -> {
-						String answer = answerBuffer.toString();
+						String rawAnswer = answerBuffer.toString();
+						String answer = guardrailService != null ? guardrailService.sanitizeOutput(rawAnswer) : rawAnswer;
 						if (!answer.isBlank())
 							conversationHistoryWriter.saveAssistantMessage(conversationId, answer, citations);
 						logger.info("RAG stream completed successfully: {}", conversationId);
@@ -181,8 +179,7 @@ public class RagService {
 		List<Document> matches = retrieveRelevantDocuments(request.getQuery(), request.getDocumentId(),
 				request.getTopK(), request.getSimilaritySearch(), user);
 		List<CitationDto> citations = matches.stream().map(this::mapToCitation).toList();
-		return SearchResultDto.builder().query(request.getQuery()).totalMatches(citations.size()).matches(citations)
-				.build();
+		return SearchResultDto.builder().query(request.getQuery()).totalMatches(citations.size()).matches(citations).build();
 	}
 
 	// --------------------------------------------------

@@ -10,8 +10,6 @@ public class McpServerConfig {
 
 	@Bean
 	public ToolCallbackProvider docMindToolCallbackProvider(DocMindMcpTools docMindMcpTools) {
-		return MethodToolCallbackProvider.builder()
-				.toolObjects(docMindMcpTools)
-				.build();
+		return MethodToolCallbackProvider.builder().toolObjects(docMindMcpTools).build();
 	}
 }

@@ -212,6 +212,9 @@ export default function App() {
             handleUnauthorized();
             clearDocuments();
             clearChat();
+            if (new URLSearchParams(window.location.search).has('share')) {
+                return;
+            }
             setAuthModalOpen(true);
             showToast(
                 'Your session has expired. Please sign in again.',

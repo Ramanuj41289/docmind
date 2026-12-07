@@ -1,0 +1,104 @@
+# DocMind — AI Document Intelligence, Agentic RAG, MCP & A2A Platform
+
+DocMind is a full-stack enterprise document intelligence and conversational RAG platform built with **Java 25**, **Spring Boot 4.1.2**, **Spring AI 2.1.0**, **PostgreSQL (`pgvector`)**, and **React + TypeScript**. It supports **OpenAI** in development (`dev,gpt`) and **AWS Bedrock** in production (`prod` → `bedrock`), and exposes **MCP**, **A2A**, and an **Agent Skill** alongside 3-stage AI guardrails.
+
+---
+
+## Key Features
+
+- **Multi-Provider AI Abstraction:** Uses Spring AI `ChatClient` and `EmbeddingModel` to run against **OpenAI** (`dev,gpt`) or **AWS Bedrock** (`prod` → `bedrock-converse` with `amazon.nova-micro-v1:0` and `amazon.titan-embed-text-v2:0`).
+- **User-Scoped Vector RAG & Streaming:** Document ingestion (PDF, Word, Markdown, TXT, CSV) into PostgreSQL `pgvector` (HNSW cosine index) with SSE token streaming (`/api/v1/chat/stream`), non-streaming Q&A (`/api/v1/chat/query`), and semantic chunk search (`/api/v1/chat/search/similarity`).
+- **Conversation & Context Intelligence:**
+  - **Context Preservation & Switching:** Persists `activeDocumentId` on each `Conversation` and supports mid-conversation scope switching (`PATCH /api/v1/chat/conversations/{conversationId}/context`).
+  - **Persisted Citations:** Stores retrieved chunk citations in `chat_messages.citations_json` so reloading a conversation restores full source evidence.
+  - **Conversation Compacting:** Summarizes older turns while keeping the latest 10 messages (`app.chat.compact-keep-recent-messages: 10`) via `POST /api/v1/chat/conversations/{conversationId}/compact`.
+  - **Sharable Read-Only Links:** Creates/revokes token-based share links (`POST/DELETE /api/v1/chat/conversations/{conversationId}/share`) viewable without login at `/?share=<token>` (`GET /api/v1/shared/{shareToken}`).
+- **3-Stage AI Guardrails (`GuardrailService`):**
+  1. **Pre-retrieval Input Guardrail:** Enforces `max-question-length`, blocks prompt-injection / prompt-extraction attempts (`400 Bad Request` before any DB/vector/LLM call), and redacts PII & API keys (`[REDACTED_EMAIL]`, `[REDACTED_SSN]`, `[REDACTED_CARD]`, `[REDACTED_KEY]`).
+  2. **Retrieval Guardrail:** Refuses document-scoped queries when no chunks satisfy `min-similarity-score` without spending LLM tokens.
+  3. **Output & Tool Guardrail:** Redacts leaked PII/secrets in responses and enforces `app.mcp.allowed-tools`.
+- **MCP Server & Client:** Exposes 4 allowlisted `@Tool`s (`list_documents`, `search_documents`, `ask_docmind`, `compact_conversation`) over Streamable HTTP at `/mcp` (`spring-ai-starter-mcp-server-webmvc`), plus optional `spring-ai-starter-mcp-client` support.
+- **Agent-to-Agent (A2A) Protocol:** Publishes a public Agent Card at `GET /.well-known/agent.json` and executes JWT-authenticated tasks (`document-qa`, `semantic-search`, `conversation-compact`) via `POST /api/v1/a2a/tasks`.
+- **Agent Skill Packaging:** Includes [skills/docmind-assistant/SKILL.md](skills/docmind-assistant/SKILL.md) for connecting external coding/AI agents to DocMind's MCP and A2A endpoints.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["React + TypeScript UI (:3000)"] -->|JWT / SSE| API["Spring Boot API (:8081)"]
+    Agent["External AI Agent (Skill / MCP / A2A)"] -->|Bearer JWT| API
+    API --> Guard["GuardrailService (Input / Retrieval / Output)"]
+    Guard --> RAG["RagService & ConversationService"]
+    RAG --> PG[("PostgreSQL + pgvector (HNSW)")]
+    RAG -->|"dev,gpt"| OpenAI["OpenAI"]
+    RAG -->|"prod (bedrock)"| Bedrock["AWS Bedrock"]
+```
+
+---
+
+## Tech Stack
+
+- **Backend:** Java 25, Spring Boot `4.1.2`, Spring AI `2.1.0`, Spring Security (Stateless JWT), Spring Data JPA, Lombok, SpringDoc OpenAPI (`3.1`)
+- **Database & Vector Store:** PostgreSQL + `pgvector` (HNSW, `COSINE_DISTANCE`), Spring AI JDBC `SessionService`
+- **Frontend:** React, TypeScript, Vite, Zustand, Tailwind CSS, Axios, `lucide-react`, `react-markdown`
+- **Testing:** JUnit 5, Mockito, Spring MockMvc, `@DataJpaTest` + H2 (`$0.00` live AI spend)
+
+---
+
+## Local Development (`dev`)
+
+### Prerequisites
+- **Java 25** (or Maven Wrapper `.\mvnw.cmd`)
+- **Node.js & npm** (for `frontend/docmind-frontend`)
+- **PostgreSQL with `pgvector`** (configured in `src/main/resources/application-dev.yml` at `localhost:5434/docmind`)
+- **OpenAI API key** & **JWT secret** environment variables (`OPENAI_API_KEY`, `DB_PASSWORD`, `JWT_SECRET`)
+
+### 1. Run the Backend
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+- API & Swagger UI: `http://localhost:8081/swagger-ui.html`
+- A2A Agent Card: `http://localhost:8081/.well-known/agent.json`
+- MCP Endpoint: `http://localhost:8081/mcp`
+
+### 2. Run the Frontend
+```powershell
+cd frontend\docmind-frontend
+npm install
+npm run dev
+```
+- Web UI: `http://localhost:3000`
+
+---
+
+## Key API Endpoints
+
+| Area | Method & Path | Auth | Purpose |
+| :--- | :--- | :--- | :--- |
+| Auth | `POST /api/v1/auth/register`, `POST /api/v1/auth/login` | Public | Register & obtain JWT |
+| Documents | `POST /api/v1/documents/upload`, `GET /api/v1/documents` | JWT | Upload, index & list docs |
+| RAG Chat | `POST /api/v1/chat/query`, `POST /api/v1/chat/stream` | JWT | Grounded Q&A & SSE streaming |
+| Context & Compact | `PATCH /api/v1/chat/conversations/{id}/context`, `POST .../compact` | JWT | Switch doc scope & compact history |
+| Sharing | `POST/DELETE /api/v1/chat/conversations/{id}/share` | JWT | Create/revoke share link |
+| Public Share View | `GET /api/v1/shared/{shareToken}` | Public | Read-only shared conversation |
+| A2A | `GET /.well-known/agent.json`, `POST /api/v1/a2a/tasks` | Public / JWT | Agent discovery & task execution |
+| MCP | `/mcp` | JWT | Streamable HTTP MCP tool server |
+
+---
+
+## Running Tests & Production Builds
+
+```powershell
+# Backend unit, controller, and H2 integration tests ($0.00 live AI cost)
+.\mvnw.cmd -B -ntp test
+
+# Frontend production bundle
+cd frontend\docmind-frontend
+npm run build
+```
+
+## Production Profile (`prod`)
+
+Activating the `prod` profile (`SPRING_PROFILES_ACTIVE=prod`) automatically enables the `bedrock` profile group (`src/main/resources/application-bedrock.yml` + `src/main/resources/application-prod.yml`), switching chat and embeddings to AWS Bedrock (`amazon.nova-micro-v1:0` and `amazon.titan-embed-text-v2:0`, 1024 dimensions in `vector_store_bedrock`).

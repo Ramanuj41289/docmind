@@ -14,6 +14,7 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.ramanuj.docmind.config.AppProperties;
@@ -29,7 +30,6 @@ import com.ramanuj.docmind.exception.VectorSearchException;
 import com.ramanuj.docmind.repository.ConversationRepository;
 import com.ramanuj.docmind.repository.DocumentMetadataRepository;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import reactor.core.publisher.Flux;
 
 @Service
@@ -61,8 +61,8 @@ public class RagService {
 	private final ConversationHistoryWriter conversationHistoryWriter;
 	private final GuardrailService guardrailService;
 
-	public RagService(VectorStore vectorStore, AppProperties appProperties, ChatClient chatClient, 	ConversationRepository conversationRepository,
-			DocumentMetadataRepository documentMetadataRepository,SessionHistoryMigrationService sessionHistoryMigrationService,
+	public RagService(VectorStore vectorStore, AppProperties appProperties, ChatClient chatClient, ConversationRepository conversationRepository, 
+			DocumentMetadataRepository documentMetadataRepository, SessionHistoryMigrationService sessionHistoryMigrationService,
 			ConversationHistoryWriter conversationHistoryWriter) {
 		this(vectorStore, appProperties, chatClient, conversationRepository, documentMetadataRepository,
 				sessionHistoryMigrationService, conversationHistoryWriter, null);
@@ -70,7 +70,7 @@ public class RagService {
 
 	@Autowired
 	public RagService(VectorStore vectorStore, AppProperties appProperties, ChatClient chatClient, ConversationRepository conversationRepository, 
-			DocumentMetadataRepository documentMetadataRepository, SessionHistoryMigrationService sessionHistoryMigrationService,
+			DocumentMetadataRepository documentMetadataRepository, SessionHistoryMigrationService sessionHistoryMigrationService, 
 			ConversationHistoryWriter conversationHistoryWriter, GuardrailService guardrailService) {
 		this.vectorStore = vectorStore;
 		this.appProperties = appProperties;
@@ -92,8 +92,7 @@ public class RagService {
 		String conversationId = resolveConversationId(request.getConversationId());
 		logger.info("Starting askQuestion for userId={}, conversationId={}", user.getId(), conversationId);
 		Conversation conversation = ensureConversationExists(conversationId, user, request.getQuestion(), request.getDocumentId());
-		UUID effectiveDocumentId = request.getDocumentId() != null ? request.getDocumentId()
-				: conversation.getActiveDocumentId();
+		UUID effectiveDocumentId = request.getDocumentId() != null ? request.getDocumentId() : conversation.getActiveDocumentId();
 		String compactedSummary = resolveCompactedSummary(conversation);
 		sessionHistoryMigrationService.ensureSessionReady(conversationId, user);
 		List<Document> retrieved = retrieveRelevantDocuments(request.getQuestion(), effectiveDocumentId,
@@ -112,17 +111,16 @@ public class RagService {
 			return ChatResponseDto.builder().answer(refusal).conversationId(conversationId).citations(citations)
 					.responseTimeMs(refusalTime).build();
 		}
-		String rawAnswer = chatClient.prompt()
-				.system(system -> system.text(RAG_SYSTEM_PROMPT).param("doc_context", context).param("compacted_summary", compactedSummary))
-				.user(sanitizedQuestion).advisors(SessionAdvisors.session(conversationId)).call().content();
+		String rawAnswer = chatClient.prompt().system(system -> system.text(RAG_SYSTEM_PROMPT).param("doc_context", context).param(
+			"compacted_summary", compactedSummary)).user(sanitizedQuestion).advisors(SessionAdvisors.session(conversationId)).call().content();
 		String answer = guardrailService != null ? guardrailService.sanitizeOutput(rawAnswer) : rawAnswer;
 		if (answer != null && !answer.isBlank()) {
 			conversationHistoryWriter.saveAssistantMessage(conversationId, answer, citations);
 		}
 		long responseTime = System.currentTimeMillis() - startTime;
 		logger.info("askQuestion completed for userId={}, conversationId={}, responseTime={}ms", user.getId(), conversationId, responseTime);
-		Map<String, Object> evalMetadata = appProperties.getEval().isIncludeMetadata() ? buildEvalMetadata(retrieved, citations, 
-				answer, responseTime) : null;
+		Map<String, Object> evalMetadata = appProperties.getEval().isIncludeMetadata() ? buildEvalMetadata(retrieved, 
+				citations, answer, responseTime) : null;
 		return ChatResponseDto.builder().answer(answer).conversationId(conversationId).citations(citations)
 				.responseTimeMs(responseTime).evalMetadata(evalMetadata).build();
 	}
@@ -147,14 +145,16 @@ public class RagService {
 		logger.info("Starting streamQuestionAnswer for userId={}, conversationId={}", user.getId(), conversationId);
 		return Flux.defer(() -> {
 			conversationHistoryWriter.saveUserMessage(conversationId, sanitizedQuestion);
-			if (guardrailService != null && !guardrailService.hasSufficientRetrievalContext(retrieved, effectiveDocumentId)) {
+			if (guardrailService != null
+					&& !guardrailService.hasSufficientRetrievalContext(retrieved, effectiveDocumentId)) {
 				String refusal = GuardrailService.EMPTY_DOC_CONTEXT_REFUSAL;
 				conversationHistoryWriter.saveAssistantMessage(conversationId, refusal, citations);
 				return Flux.just(refusal);
 			}
 			StringBuilder answerBuffer = new StringBuilder();
 			return chatClient.prompt()
-					.system(system -> system.text(RAG_SYSTEM_PROMPT).param("doc_context", context).param("compacted_summary", compactedSummary))
+					.system(system -> system.text(RAG_SYSTEM_PROMPT).param("doc_context", context)
+							.param("compacted_summary", compactedSummary))
 					.user(sanitizedQuestion).advisors(SessionAdvisors.session(conversationId)).stream().content()
 					.doOnNext(token -> {
 						if (token != null)
@@ -166,8 +166,7 @@ public class RagService {
 							conversationHistoryWriter.saveAssistantMessage(conversationId, answer, citations);
 						logger.info("RAG stream completed successfully: {}", conversationId);
 					}).doOnError(error -> logger.error("RAG stream failed: {}", conversationId, error))
-					.doFinally(signal -> logger.info("RAG stream terminated: conversationId={}, signal={}",
-							conversationId, signal));
+					.doFinally(signal -> logger.info("RAG stream terminated: conversationId={}, signal={}", conversationId, signal));
 		});
 	}
 
@@ -191,8 +190,7 @@ public class RagService {
 		return requestedId;
 	}
 
-	private Conversation ensureConversationExists(String conversationId, User user, String question,
-			UUID requestedDocumentId) {
+	private Conversation ensureConversationExists(String conversationId, User user, String question, UUID requestedDocumentId) {
 		var existing = conversationRepository.findByIdAndUser(conversationId, user);
 		if (existing.isPresent()) {
 			Conversation conversation = existing.get();
@@ -215,8 +213,7 @@ public class RagService {
 	}
 
 	private String resolveCompactedSummary(Conversation conversation) {
-		if (conversation == null || conversation.getCompactedSummary() == null
-				|| conversation.getCompactedSummary().isBlank())
+		if (conversation == null || conversation.getCompactedSummary() == null || conversation.getCompactedSummary().isBlank())
 			return "None.";
 		return conversation.getCompactedSummary();
 	}
@@ -245,20 +242,24 @@ public class RagService {
 		boolean firstDocument = true;
 		for (Document document : documents) {
 			if (document == null || document.getText() == null || document.getText().isBlank())
-				continue; // Skip invalid or empty documents
+				// Skip invalid or empty documents
+				continue; 
 			Map<String, Object> metadata = document.getMetadata();
 			if (metadata == null)
-				metadata = Map.of(); // Use an empty map if metadata is null
+				// Use an empty map if metadata is null
+				metadata = Map.of(); 
 			String fileName = String.valueOf(metadata.getOrDefault("fileName", "Unknown file"));
 			Object page = metadata.getOrDefault("pageNumber", "N/A");
 			if (!firstDocument)
-				contextBuilder.append("\n\n---\n\n"); // Append separator between valid documents
+				// Append separator between valid documents
+				contextBuilder.append("\n\n---\n\n"); 
 			firstDocument = false;
 			contextBuilder.append("[Source: ").append(fileName).append(" | Page: ").append(page).append("]\n")
 					.append(document.getText());
 		}
 		if (contextBuilder.length() == 0)
-			return "No relevant uploaded-document context was retrieved."; // Fallback if all documents are invalid
+			// Fallback if all documents are invalid
+			return "No relevant uploaded-document context was retrieved."; 
 		return contextBuilder.toString();
 	}
 
@@ -280,25 +281,22 @@ public class RagService {
 		Object rawPage = metadata.getOrDefault("pageNumber", metadata.get("page_number"));
 		Integer pageNumber = rawPage instanceof Number n ? n.intValue() : null;
 		Double score = metadata.get("distance") instanceof Number n ? 1.0 - n.doubleValue() : null;
-		return CitationDto.builder().documentId(documentId)
-				.fileName(String.valueOf(metadata.getOrDefault("fileName", "Unknown"))).chunkIndex(chunkIndex)
-				.pageNumber(pageNumber).snippet(document.getText()).similarityScore(score).metaData(metadata).build();
+		return CitationDto.builder().documentId(documentId).fileName(String.valueOf(metadata.getOrDefault("fileName", "Unknown")))
+				.chunkIndex(chunkIndex).pageNumber(pageNumber).snippet(document.getText()).similarityScore(score).metaData(metadata).build();
 	}
 
 	// --------------------------------------------------
 	// User-scoped vector retrieval
 	// --------------------------------------------------
-	private List<Document> retrieveRelevantDocuments(String query, UUID documentId, Integer topK,
-			Double similarityThreshold, User user) {
+	private List<Document> retrieveRelevantDocuments(String query, UUID documentId, Integer topK, Double similarityThreshold, User user) {
 		validateUser(user);
 
 		// Validate document ownership before document-specific search.
 		if (documentId != null)
-			documentMetadataRepository.findByIdAndUser(documentId, user)
-					.orElseThrow(() -> new ResourceNotFoundException("Document not found"));
+			documentMetadataRepository.findByIdAndUser(documentId, user).orElseThrow(() -> new ResourceNotFoundException("Document not found"));
 		int effectiveTopK = topK != null && topK > 0 ? Math.min(topK, 50) : appProperties.getRag().getTopK();
-		double effectiveSimilarity = similarityThreshold != null && similarityThreshold > 0 ? similarityThreshold
-				: appProperties.getRag().getSimilarityThreshold();
+		double effectiveSimilarity = similarityThreshold != null && similarityThreshold > 0 
+				? similarityThreshold : appProperties.getRag().getSimilarityThreshold();
 		SearchRequest.Builder search = SearchRequest.builder().query(query).topK(effectiveTopK);
 		if (effectiveSimilarity > 0.0)
 			search.similarityThreshold(effectiveSimilarity);
@@ -307,9 +305,7 @@ public class RagService {
 		if (documentId == null)
 			filter = builder.eq("userId", user.getId().toString()).build();
 		else
-			filter = builder
-					.and(builder.eq("userId", user.getId().toString()), builder.eq("documentId", documentId.toString()))
-					.build();
+			filter = builder.and(builder.eq("userId", user.getId().toString()), builder.eq("documentId", documentId.toString())).build();
 		search.filterExpression(filter);
 		try {
 			List<Document> documents = vectorStore.similaritySearch(search.build());
@@ -321,8 +317,7 @@ public class RagService {
 		}
 	}
 
-	private Map<String, Object> buildEvalMetadata(List<Document> retrieved, List<CitationDto> citations, String answer,
-			long responseTimeMs) {
+	private Map<String, Object> buildEvalMetadata(List<Document> retrieved, List<CitationDto> citations, String answer, long responseTimeMs) {
 		int retrievedChunks = retrieved != null ? retrieved.size() : 0;
 		int citationCount = citations != null ? citations.size() : 0;
 		boolean hasGrounding = retrievedChunks > 0 && citationCount > 0;

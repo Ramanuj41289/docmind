@@ -42,6 +42,17 @@ const AdminPanel = lazy(() => import('./components/AdminPanel'));
 
 type ToastType = 'success' | 'error' | 'info';
 
+const createUuid = (): string => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+    });
+};
+
 interface ToastState {
     message: string;
     type: ToastType;
@@ -392,12 +403,12 @@ export default function App() {
         }
 
         const userMessage: ChatMessage = {
-            id: crypto.randomUUID(),
+            id: createUuid(),
             role: 'user',
             content: text.trim()
         };
 
-        const assistantId = crypto.randomUUID();
+        const assistantId = createUuid();
 
         const assistantMessage: ChatMessage = {
             id: assistantId,
@@ -410,7 +421,7 @@ export default function App() {
         addMessages([userMessage, assistantMessage]);
         setIsLoading(true);
 
-        const activeConversationId = conversationId || crypto.randomUUID();
+        const activeConversationId = conversationId || createUuid();
         setConversationId(activeConversationId);
 
         const request: ChatRequest = {

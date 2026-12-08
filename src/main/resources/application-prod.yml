@@ -37,6 +37,17 @@ spring:
             repository:
                 jdbc:
                     initialize-schema: always
+        
+        mcp:
+            server:
+                name: docmind-mcp-server
+                version: 1.0.0
+                type: SYNC
+                protocol: STREAMABLE
+                streamable-http:
+                    mcp-endpoint: /mcp
+            client:
+                enabled: false
 
 app:
   bootstrap-admin:
@@ -48,10 +59,13 @@ app:
     chunk-size: 700
     top-k: 5
     similarity-threshold: 0.0
+    
+  chat:
+    compact-keep-recent-messages: 10
 
   cors:
     allowed-origin: ${APP_CORS_ALLOWED_ORIGIN}
-    allowed-methods: GET, POST, PUT, DELETE, OPTIONS
+    allowed-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
     allowed-headers: "*"
 
   eval:
@@ -59,6 +73,18 @@ app:
 
   hitl:
     require-admin-role-update-approval: false
+    
+  guardrails:
+    enabled: true
+    block-prompt-injection: true
+    redact-pii-in-input: true
+    redact-pii-in-output: true
+    min-similarity-score: 0.0
+    refuse-when-no-context-for-doc-scope: true
+    max-question-length: 4000
+
+  mcp:
+    allowed-tools: list_documents,search_documents,ask_docmind,compact_conversation
 
 jwt:
   secret: ${JWT_SECRET}

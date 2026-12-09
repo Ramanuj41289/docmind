@@ -8,7 +8,6 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,11 +18,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.ramanuj.docmind.config.SecurityUtils;
 import com.ramanuj.docmind.dto.ApiErrorResponse;
 import com.ramanuj.docmind.dto.DocumentMetadataDto;
 import com.ramanuj.docmind.dto.DocumentResponseDto;
 import com.ramanuj.docmind.entity.DocumentStatus;
-import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.service.DocumentMetadataService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,13 +41,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class DocumentController {
 	private final DocumentMetadataService documentService;
-
-	private User requireUser(Authentication authentication) {
-		if (authentication != null && authentication.getPrincipal() instanceof User user) {
-			return user;
-		}
-		throw new AccessDeniedException("Authenticated user is required");
-	}
 
 	@Operation(summary = "Upload a document", description = "Uploads and processes a single document for the authenticated user.")
 	@ApiResponses({ @ApiResponse(responseCode = "201", description = "Document uploaded and processed successfully"),
@@ -104,7 +96,7 @@ public class DocumentController {
 			@Parameter(description = "Document file to upload", required = true) @RequestParam("file") MultipartFile file,
 			Authentication authentication) {
 
-		DocumentResponseDto result = documentService.uploadAndProcess(file, requireUser(authentication));
+		DocumentResponseDto result = documentService.uploadAndProcess(file, SecurityUtils.requireUser(authentication));
 
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(com.ramanuj.docmind.dto.ApiResponse.<DocumentResponseDto>builder().success(true).data(result)
@@ -167,7 +159,7 @@ public class DocumentController {
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<List<DocumentResponseDto>>> uploadMultiple(
 			@Parameter(description = "Document files to upload", required = true) @RequestParam("files") List<MultipartFile> files,
 			Authentication authentication) {
-		List<DocumentResponseDto> results = documentService.uploadMultipleDocuments(files, requireUser(authentication));
+		List<DocumentResponseDto> results = documentService.uploadMultipleDocuments(files, SecurityUtils.requireUser(authentication));
 		long successCount = results.stream().filter(response -> response.getStatus() == DocumentStatus.INDEXED).count();
 		long failedCount = results.stream().filter(response -> response.getStatus() == DocumentStatus.FAILED).count();
 		String message;
@@ -212,7 +204,7 @@ public class DocumentController {
 	@GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<List<DocumentMetadataDto>>> getAll(
 			Authentication authentication) {
-		List<DocumentMetadataDto> results = documentService.getAllDocuments(requireUser(authentication));
+		List<DocumentMetadataDto> results = documentService.getAllDocuments(SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<List<DocumentMetadataDto>>builder().success(true)
 				.data(results).timestamp(LocalDateTime.now()).message("Documents retrieved successfully").build());
 	}
@@ -255,7 +247,7 @@ public class DocumentController {
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<DocumentMetadataDto>> getById(
 			@Parameter(description = "Document UUID", required = true) @PathVariable UUID id,
 			Authentication authentication) {
-		DocumentMetadataDto result = documentService.getDocumentById(id, requireUser(authentication));
+		DocumentMetadataDto result = documentService.getDocumentById(id, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<DocumentMetadataDto>builder().success(true)
 				.data(result).timestamp(LocalDateTime.now()).message("Document retrieved successfully").build());
 	}
@@ -299,7 +291,7 @@ public class DocumentController {
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<Void>> delete(
 			@Parameter(description = "Document UUID", required = true) @PathVariable UUID id,
 			Authentication authentication) {
-		documentService.deleteDocument(id, requireUser(authentication));
+		documentService.deleteDocument(id, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<Void>builder().success(true).data(null)
 				.timestamp(LocalDateTime.now()).message("Document deleted successfully").build());
 	}

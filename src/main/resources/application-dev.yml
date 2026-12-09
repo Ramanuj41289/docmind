@@ -74,3 +74,18 @@ jwt:
 logging:
   level:
     org.springframework.ai.chat.client.advisor: INFO
+    
+resilience4j:
+  retry:
+    instances:
+      llmCall:
+        maxAttempts: 3
+        waitDuration: 1s
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+  ratelimiter:
+    instances:
+      llmApi:
+        limitForPeriod: 20
+        limitRefreshPeriod: 1m
+        timeoutDuration: 0s

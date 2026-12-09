@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 
 import { FEATURE_TEMPLATES } from '../constants/templates';
-import type { ChatMessage, Document, Citation } from '../types';
+import type { ChatMessage, Document, Citation, StructuredAnswer } from '../types';
 
 interface ChatCitation extends Citation {
     fileName?: string;
@@ -46,6 +46,7 @@ interface ChatCitation extends Citation {
 
 interface ChatAreaMessage extends Omit<ChatMessage, 'citations'> {
     citations?: ChatCitation[];
+    structuredAnswer?: StructuredAnswer;
 }
 
 const toNumber = (value: unknown): number | null => {
@@ -73,6 +74,8 @@ interface ChatAreaProps {
     onExitSharedView?: () => void;
     streamTokens: boolean;
     setStreamTokens: (enabled: boolean) => void;
+    structuredMode?: boolean;
+    setStructuredMode?: (enabled: boolean) => void;
     onClearChat: () => void;
     onExportChat: () => void;
     isLoading: boolean;
@@ -101,6 +104,8 @@ export default function ChatArea({
     onExitSharedView,
     streamTokens,
     setStreamTokens,
+    structuredMode = false,
+    setStructuredMode,
     onClearChat,
     onExportChat,
     isLoading,
@@ -258,6 +263,26 @@ export default function ChatArea({
                                     <div className="w-9 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600" />
                                 </div>
                             </label>
+
+                            {/* Structured JSON */}
+                            {setStructuredMode && (
+                                <label className="flex items-center gap-2 cursor-pointer text-xs select-none text-slate-300" title="Return typed JSON answer with confidence, key points, and source files">
+                                    <span className="text-slate-400 hidden sm:inline">
+                                        Structured JSON
+                                    </span>
+
+                                    <div className="relative inline-flex items-center">
+                                        <input
+                                            type="checkbox"
+                                            checked={structuredMode}
+                                            onChange={(e) => setStructuredMode(e.target.checked)}
+                                            className="sr-only peer"
+                                        />
+
+                                        <div className="w-9 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600" />
+                                    </div>
+                                </label>
+                            )}
 
                             {/* Compact */}
                             {conversationId && onCompactChat && (
@@ -431,11 +456,66 @@ export default function ChatArea({
 
                                                     <ReactMarkdown
                                                         remarkPlugins={[remarkGfm]}
+                                                        components={{
+                                                            table: ({ children }) => (
+                                                                <div className="my-3 overflow-x-auto rounded-lg border border-slate-700/70">
+                                                                    <table className="w-full border-collapse text-left text-xs">
+                                                                        {children}
+                                                                    </table>
+                                                                </div>
+                                                            ),
+                                                            th: ({ children }) => (
+                                                                <th className="bg-slate-800/80 px-3 py-2 font-semibold text-slate-100 border-b border-slate-700 whitespace-nowrap">
+                                                                    {children}
+                                                                </th>
+                                                            ),
+                                                            td: ({ children }) => (
+                                                                <td className="px-3 py-2 align-top border-b border-slate-800/70 [overflow-wrap:break-word] first:whitespace-nowrap first:font-medium first:text-slate-100">
+                                                                    {children}
+                                                                </td>
+                                                            ),
+                                                        }}
                                                     >
-                                                        {msg.content || ''}
+                                                        {(msg.content || '').replace(/<br\s*\/?>\s*/gi, ' ')}
                                                     </ReactMarkdown>
 
                                                 </div>
+
+                                                {/* Structured Answer Metadata */}
+                                                {msg.structuredAnswer && (
+                                                    <div className="mt-4 pt-3 border-t border-slate-800/80 space-y-2.5 text-xs">
+                                                        <div className="flex items-center justify-between flex-wrap gap-2">
+                                                            <span className="text-emerald-400 font-medium flex items-center gap-1.5">
+                                                                <CheckSquare className="w-3.5 h-3.5" />
+                                                                Structured Output
+                                                            </span>
+                                                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-medium">
+                                                                {Math.round((msg.structuredAnswer.confidence ?? 0) * 100)}% confidence
+                                                            </span>
+                                                        </div>
+
+                                                        {msg.structuredAnswer.keyPoints && msg.structuredAnswer.keyPoints.length > 0 && (
+                                                            <ul className="list-disc list-inside space-y-1 text-slate-300">
+                                                                {msg.structuredAnswer.keyPoints.map((point, ptIdx) => (
+                                                                    <li key={ptIdx}>{point}</li>
+                                                                ))}
+                                                            </ul>
+                                                        )}
+
+                                                        {msg.structuredAnswer.sourceFiles && msg.structuredAnswer.sourceFiles.length > 0 && (
+                                                            <div className="flex flex-wrap gap-1.5 pt-1">
+                                                                {msg.structuredAnswer.sourceFiles.map((file, fileIdx) => (
+                                                                    <span
+                                                                        key={fileIdx}
+                                                                        className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[11px]"
+                                                                    >
+                                                                        {file}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
 
                                                 {/* Citations */}
                                                 {msg.citations && msg.citations.length > 0 && (

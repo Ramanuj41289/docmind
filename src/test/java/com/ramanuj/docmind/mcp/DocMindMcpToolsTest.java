@@ -25,14 +25,14 @@ import com.ramanuj.docmind.config.AppProperties;
 import com.ramanuj.docmind.dto.ChatRequestDto;
 import com.ramanuj.docmind.dto.ChatResponseDto;
 import com.ramanuj.docmind.dto.CompactConversationResponseDto;
+import com.ramanuj.docmind.dto.DocumentMetadataDto;
 import com.ramanuj.docmind.dto.SearchRequestDto;
 import com.ramanuj.docmind.dto.SearchResultDto;
-import com.ramanuj.docmind.entity.DocumentMetadata;
 import com.ramanuj.docmind.entity.DocumentStatus;
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.exception.GuardrailViolationException;
-import com.ramanuj.docmind.repository.DocumentMetadataRepository;
-import com.ramanuj.docmind.service.ConversationService;
+import com.ramanuj.docmind.service.ConversationCompactionService;
+import com.ramanuj.docmind.service.DocumentMetadataService;
 import com.ramanuj.docmind.service.GuardrailService;
 import com.ramanuj.docmind.service.RagService;
 
@@ -40,13 +40,13 @@ import com.ramanuj.docmind.service.RagService;
 class DocMindMcpToolsTest {
 
 	@Mock
-	private DocumentMetadataRepository documentMetadataRepository;
+	private DocumentMetadataService documentMetadataService;
 
 	@Mock
 	private RagService ragService;
 
 	@Mock
-	private ConversationService conversationService;
+	private ConversationCompactionService conversationCompactionService;
 
 	private AppProperties appProperties;
 	private GuardrailService guardrailService;
@@ -57,7 +57,8 @@ class DocMindMcpToolsTest {
 	void setUp() {
 		appProperties = new AppProperties();
 		guardrailService = new GuardrailService(appProperties);
-		mcpTools = new DocMindMcpTools(documentMetadataRepository, ragService, conversationService, guardrailService);
+		mcpTools = new DocMindMcpTools(documentMetadataService, ragService, conversationCompactionService,
+				guardrailService, new McpToolPolicyService(appProperties));
 
 		user = User.builder().id(1L).username("ramanuj").email("ramanuj@example.com").password("pw").build();
 		SecurityContextHolder.getContext().setAuthentication(
@@ -72,14 +73,12 @@ class DocMindMcpToolsTest {
 	@Test
 	void listDocuments_shouldReturnUserDocuments() {
 		UUID docId = UUID.randomUUID();
-		DocumentMetadata doc = DocumentMetadata.builder()
-				.id(docId)
-				.filename("report.pdf")
-				.status(DocumentStatus.INDEXED)
-				.totalChunks(12)
-				.user(user)
-				.build();
-		when(documentMetadataRepository.findByUserOrderByCreatedAtDesc(user)).thenReturn(List.of(doc));
+		DocumentMetadataDto doc = new DocumentMetadataDto();
+		doc.setId(docId);
+		doc.setFilename("report.pdf");
+		doc.setStatus(DocumentStatus.INDEXED);
+		doc.setTotalChunks(12);
+		when(documentMetadataService.getAllDocuments(user)).thenReturn(List.of(doc));
 
 		List<Map<String, Object>> result = mcpTools.listDocuments();
 		assertEquals(1, result.size());
@@ -107,7 +106,7 @@ class DocMindMcpToolsTest {
 				.thenReturn(SearchResultDto.builder().query("risks").totalMatches(0).matches(List.of()).build());
 		assertEquals(0, mcpTools.searchDocuments("risks", null, 5).getTotalMatches());
 
-		when(conversationService.compactConversation("conv-1", user))
+		when(conversationCompactionService.compactConversation("conv-1", user))
 				.thenReturn(new CompactConversationResponseDto("conv-1", "Summary", 5L, 2));
 		assertEquals("Summary", mcpTools.compactConversation("conv-1").summary());
 

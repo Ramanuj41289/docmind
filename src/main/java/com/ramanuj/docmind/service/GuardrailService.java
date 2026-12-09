@@ -1,9 +1,6 @@
 package com.ramanuj.docmind.service;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -111,26 +108,6 @@ public class GuardrailService {
 		}
 
 		return redactSensitiveText(answer);
-	}
-
-	public boolean isToolAllowed(String toolName) {
-		if (toolName == null || toolName.isBlank()) {
-			return false;
-		}
-		String configured = appProperties != null && appProperties.getMcp() != null
-				? appProperties.getMcp().getAllowedTools()
-				: null;
-		if (configured == null || configured.isBlank()) {
-			return false;
-		}
-		Set<String> allowed = new HashSet<>();
-		for (String part : configured.split(",")) {
-			String trimmed = part.trim();
-			if (!trimmed.isEmpty()) {
-				allowed.add(trimmed.toLowerCase(Locale.ROOT));
-			}
-		}
-		return allowed.contains(toolName.trim().toLowerCase(Locale.ROOT));
 	}
 
 	private String redactSensitiveText(String text) {

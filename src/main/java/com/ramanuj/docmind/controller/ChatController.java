@@ -6,7 +6,6 @@ import java.util.UUID;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ramanuj.docmind.config.SecurityUtils;
 import com.ramanuj.docmind.dto.ApiErrorResponse;
 import com.ramanuj.docmind.dto.ChatMessageDto;
 import com.ramanuj.docmind.dto.ChatRequestDto;
@@ -27,8 +27,10 @@ import com.ramanuj.docmind.dto.ConversationDto;
 import com.ramanuj.docmind.dto.SearchRequestDto;
 import com.ramanuj.docmind.dto.SearchResultDto;
 import com.ramanuj.docmind.dto.ShareConversationResponseDto;
-import com.ramanuj.docmind.entity.User;
+import com.ramanuj.docmind.dto.StructuredAnswerDto;
+import com.ramanuj.docmind.service.ConversationCompactionService;
 import com.ramanuj.docmind.service.ConversationService;
+import com.ramanuj.docmind.service.ConversationSharingService;
 import com.ramanuj.docmind.service.RagService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -50,12 +52,8 @@ public class ChatController {
 
 	private final RagService ragService;
 	private final ConversationService conversationService;
-
-	private User requireUser(Authentication authentication) {
-		if (authentication != null && authentication.getPrincipal() instanceof User user)
-			return user;
-		throw new AccessDeniedException("Authenticated user is required");
-	}
+	private final ConversationCompactionService conversationCompactionService;
+	private final ConversationSharingService conversationSharingService;
 
 	// Added structured logging for key operations
 	private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(ChatController.class);
@@ -71,12 +69,21 @@ public class ChatController {
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<ChatResponseDto>> askQuestion(
 			@Valid @RequestBody ChatRequestDto request, Authentication authentication) {
 		logger.info("Received askQuestion request for userId={}, conversationId={}",
-				requireUser(authentication).getId(), request.getConversationId());
-		ChatResponseDto result = ragService.askQuestion(request, requireUser(authentication));
-		logger.info("askQuestion completed for userId={}, conversationId={}", requireUser(authentication).getId(),
+				SecurityUtils.requireUser(authentication).getId(), request.getConversationId());
+		ChatResponseDto result = ragService.askQuestion(request, SecurityUtils.requireUser(authentication));
+		logger.info("askQuestion completed for userId={}, conversationId={}", SecurityUtils.requireUser(authentication).getId(),
 				request.getConversationId());
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<ChatResponseDto>builder().success(true)
 				.data(result).timestamp(LocalDateTime.now()).build());
+	}
+	
+	@Operation(summary = "Ask a structured question", description = "Returns a typed JSON answer with confidence score, key points, and source files.")
+	@PostMapping("/structured")
+	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<StructuredAnswerDto>> askStructuredQuestion(
+			@Valid @RequestBody ChatRequestDto request, Authentication authentication) {
+		StructuredAnswerDto result = ragService.askStructuredQuestion(request, SecurityUtils.requireUser(authentication));
+		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<StructuredAnswerDto>builder()
+				.success(true).data(result).timestamp(LocalDateTime.now()).build());
 	}
 
 	@Operation(summary = "Stream an answer", description = "Streams the document assistant's answer as server-sent events. The conversation ID is returned in the X-Conversation-Id response header.")
@@ -91,11 +98,11 @@ public class ChatController {
 	public ResponseEntity<Flux<String>> streamQuestion(@Valid @RequestBody ChatRequestDto request,
 			Authentication authentication) {
 		logger.info("Received streamQuestion request for userId={}, conversationId={}",
-				requireUser(authentication).getId(), request.getConversationId());
+				SecurityUtils.requireUser(authentication).getId(), request.getConversationId());
 		if (request.getConversationId() == null || request.getConversationId().isBlank())
 			request.setConversationId(UUID.randomUUID().toString());
-		Flux<String> stream = ragService.streamQuestionAnswer(request, requireUser(authentication));
-		logger.info("streamQuestion initiated for userId={}, conversationId={}", requireUser(authentication).getId(),
+		Flux<String> stream = ragService.streamQuestionAnswer(request, SecurityUtils.requireUser(authentication));
+		logger.info("streamQuestion initiated for userId={}, conversationId={}", SecurityUtils.requireUser(authentication).getId(),
 				request.getConversationId());
 		return ResponseEntity.ok().header("X-Conversation-Id", request.getConversationId())
 				.contentType(MediaType.TEXT_EVENT_STREAM).body(stream);
@@ -111,7 +118,7 @@ public class ChatController {
 	@PostMapping("/search/similarity")
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<SearchResultDto>> searchSimilar(
 			@Valid @RequestBody SearchRequestDto request, Authentication authentication) {
-		SearchResultDto result = ragService.searchSimilarChunks(request, requireUser(authentication));
+		SearchResultDto result = ragService.searchSimilarChunks(request, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<SearchResultDto>builder().success(true)
 				.data(result).timestamp(LocalDateTime.now()).build());
 	}
@@ -124,7 +131,7 @@ public class ChatController {
 	@GetMapping("/conversations")
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<List<ConversationDto>>> getConversations(
 			Authentication authentication) {
-		List<ConversationDto> conversations = conversationService.getUserConversations(requireUser(authentication));
+		List<ConversationDto> conversations = conversationService.getUserConversations(SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<List<ConversationDto>>builder().success(true)
 				.message("Conversations retrieved successfully").data(conversations).timestamp(LocalDateTime.now())
 				.build());
@@ -141,7 +148,7 @@ public class ChatController {
 			@Parameter(description = "Conversation identifier", required = true) @PathVariable String conversationId,
 			Authentication authentication) {
 		List<ChatMessageDto> messages = conversationService.getConversationMessages(conversationId,
-				requireUser(authentication));
+				SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<List<ChatMessageDto>>builder().success(true)
 				.message("Conversation messages retrieved successfully").data(messages).timestamp(LocalDateTime.now())
 				.build());
@@ -152,8 +159,8 @@ public class ChatController {
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<CompactConversationResponseDto>> compactConversation(
 			@Parameter(description = "Conversation identifier", required = true) @PathVariable String conversationId,
 			Authentication authentication) {
-		CompactConversationResponseDto result = conversationService.compactConversation(conversationId,
-				requireUser(authentication));
+		CompactConversationResponseDto result = conversationCompactionService.compactConversation(conversationId,
+				SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<CompactConversationResponseDto>builder()
 				.success(true).message("Conversation compacted successfully").data(result)
 				.timestamp(LocalDateTime.now()).build());
@@ -166,7 +173,7 @@ public class ChatController {
 			@RequestBody(required = false) ConversationContextRequestDto request, Authentication authentication) {
 		UUID documentId = request != null ? request.documentId() : null;
 		ConversationDto updated = conversationService.updateConversationContext(conversationId, documentId,
-				requireUser(authentication));
+				SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<ConversationDto>builder().success(true)
 				.message("Conversation context updated successfully").data(updated).timestamp(LocalDateTime.now())
 				.build());
@@ -177,8 +184,8 @@ public class ChatController {
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<ShareConversationResponseDto>> shareConversation(
 			@Parameter(description = "Conversation identifier", required = true) @PathVariable String conversationId,
 			Authentication authentication) {
-		ShareConversationResponseDto share = conversationService.shareConversation(conversationId,
-				requireUser(authentication));
+		ShareConversationResponseDto share = conversationSharingService.shareConversation(conversationId,
+				SecurityUtils.requireUser(authentication));
 		return ResponseEntity
 				.ok(com.ramanuj.docmind.dto.ApiResponse.<ShareConversationResponseDto>builder().success(true)
 						.message("Share link created successfully").data(share).timestamp(LocalDateTime.now()).build());
@@ -189,7 +196,7 @@ public class ChatController {
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<Void>> revokeShare(
 			@Parameter(description = "Conversation identifier", required = true) @PathVariable String conversationId,
 			Authentication authentication) {
-		conversationService.revokeShare(conversationId, requireUser(authentication));
+		conversationSharingService.revokeShare(conversationId, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<Void>builder().success(true)
 				.message("Share link revoked successfully").data(null).timestamp(LocalDateTime.now()).build());
 	}
@@ -204,7 +211,7 @@ public class ChatController {
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<Void>> deleteConversation(
 			@Parameter(description = "Conversation identifier", required = true) @PathVariable String conversationId,
 			Authentication authentication) {
-		conversationService.deleteConversation(conversationId, requireUser(authentication));
+		conversationService.deleteConversation(conversationId, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<Void>builder().success(true)
 				.message("Conversation deleted successfully").data(null).timestamp(LocalDateTime.now()).build());
 	}

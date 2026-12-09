@@ -32,7 +32,7 @@ import com.ramanuj.docmind.repository.ConversationRepository;
 import tools.jackson.databind.ObjectMapper;
 
 @DataJpaTest
-@Import(ConversationService.class)
+@Import({ ConversationService.class, ConversationSharingService.class, CitationCodec.class })
 class ConversationServiceIntegrationTest {
 
 	@Autowired

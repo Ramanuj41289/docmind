@@ -26,7 +26,8 @@ class DocumentParserServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		documentParserService = new DocumentParserService();
+		documentParserService = new DocumentParserService(
+				List.of(new PdfDocumentFormatParser(), new GenericDocumentFormatParser()));
 	}
 
 	@Test

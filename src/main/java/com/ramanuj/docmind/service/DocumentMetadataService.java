@@ -9,7 +9,6 @@ import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 public class DocumentMetadataService {
 	private static final Logger logger = LoggerFactory.getLogger(DocumentMetadataService.class);
 	private final DocumentMetadataRepository documentMetadataRepository;
-	private final JdbcTemplate jdbcTemplate;
+	private final VectorStoreCleanup vectorStoreCleanup;
 	private final DocumentParserService parserService;
 	private final DocumentIngestionService ingestionService;
 	private final DocumentMetadataPersistenceService persistenceService;
@@ -119,10 +118,7 @@ public class DocumentMetadataService {
 		validateUser(user);
 		DocumentMetadata metadata = documentMetadataRepository.findByIdAndUser(id, user)
 				.orElseThrow(() -> new ResourceNotFoundException("Document not found"));
-		int deletedCount = jdbcTemplate.update("""
-				DELETE FROM vector_store
-				WHERE metadata->>'documentId' = ?
-				""", id.toString());
+		int deletedCount = vectorStoreCleanup.deleteByDocumentId(id);
 		logger.info("Deleted {} vector chunks for document {}", deletedCount, id);
 		documentMetadataRepository.delete(metadata);
 	}

@@ -45,7 +45,6 @@ import com.ramanuj.docmind.repository.ConversationRepository;
 import com.ramanuj.docmind.repository.DocumentMetadataRepository;
 import com.ramanuj.docmind.repository.SharedConversationRepository;
 
-import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
@@ -70,8 +69,10 @@ class ConversationContextAndSharingTest {
 	private ChatClient chatClient;
 
 	private AppProperties appProperties;
-	private ObjectMapper objectMapper;
+	private CitationCodec citationCodec;
 	private ConversationService conversationService;
+	private ConversationCompactionService compactionService;
+	private ConversationSharingService sharingService;
 	private ConversationHistoryWriter historyWriter;
 
 	private User user;
@@ -81,22 +82,32 @@ class ConversationContextAndSharingTest {
 	void setUp() {
 		appProperties = new AppProperties();
 		appProperties.getChat().setCompactKeepRecentMessages(2);
-		objectMapper = JsonMapper.builder().build();
+		citationCodec = new CitationCodec(JsonMapper.builder().build());
+
+		sharingService = new ConversationSharingService(
+				conversationRepository,
+				sharedConversationRepository,
+				chatMessageRepository,
+				citationCodec);
+
+		compactionService = new ConversationCompactionService(
+				conversationRepository,
+				chatMessageRepository,
+				appProperties,
+				chatClient);
 
 		conversationService = new ConversationService(
 				conversationRepository,
 				chatMessageRepository,
 				sessionService,
-				sharedConversationRepository,
 				documentMetadataRepository,
-				appProperties,
-				chatClient,
-				objectMapper);
+				sharingService,
+				citationCodec);
 
 		historyWriter = new ConversationHistoryWriter(
 				chatMessageRepository,
 				conversationRepository,
-				objectMapper);
+				citationCodec);
 
 		user = User.builder().id(1L).username("ramanuj").email("ramanuj@example.com").password("encoded").build();
 		conversation = Conversation.builder()
@@ -191,7 +202,7 @@ class ConversationContextAndSharingTest {
 		when(conversationRepository.findByIdAndUser("conv-1", user)).thenReturn(Optional.of(conversation));
 		when(chatMessageRepository.findByConversation_IdOrderByCreatedAtAsc("conv-1")).thenReturn(messages);
 
-		CompactConversationResponseDto response = conversationService.compactConversation("conv-1", user);
+		CompactConversationResponseDto response = compactionService.compactConversation("conv-1", user);
 		assertEquals("conv-1", response.conversationId());
 		assertEquals("Compacted summary of messages 1 and 2.", response.summary());
 		assertEquals(2L, response.compactedUpToMessageId());
@@ -206,7 +217,7 @@ class ConversationContextAndSharingTest {
 		when(sharedConversationRepository.save(any(SharedConversation.class)))
 				.thenAnswer(inv -> inv.getArgument(0));
 
-		ShareConversationResponseDto share = conversationService.shareConversation("conv-1", user);
+		ShareConversationResponseDto share = sharingService.shareConversation("conv-1", user);
 		assertTrue(share.active());
 		assertNotNull(share.shareToken());
 		assertEquals("/?share=" + share.shareToken(), share.sharePath());
@@ -222,18 +233,18 @@ class ConversationContextAndSharingTest {
 				.thenReturn(Optional.of(sharedEntity));
 		when(chatMessageRepository.findByConversation_IdOrderByCreatedAtAsc("conv-1")).thenReturn(List.of());
 
-		SharedChatViewDto view = conversationService.getSharedConversation(share.shareToken());
+		SharedChatViewDto view = sharingService.getSharedConversation(share.shareToken());
 		assertEquals("Test Conversation", view.title());
 		assertEquals(share.shareToken(), view.shareToken());
 
 		when(sharedConversationRepository.findByConversation_IdAndActiveTrue("conv-1"))
 				.thenReturn(Optional.of(sharedEntity));
-		conversationService.revokeShare("conv-1", user);
+		sharingService.revokeShare("conv-1", user);
 		assertEquals(false, sharedEntity.isActive());
 
 		when(sharedConversationRepository.findByShareTokenAndActiveTrue("revoked-token"))
 				.thenReturn(Optional.empty());
 		assertThrows(ResourceNotFoundException.class,
-				() -> conversationService.getSharedConversation("revoked-token"));
+				() -> sharingService.getSharedConversation("revoked-token"));
 	}
 }

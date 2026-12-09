@@ -1,0 +1,22 @@
+spring:
+  ai:
+    model:
+      chat: openai
+      embedding: openai
+    openai:
+      chat:
+        base-url: https://generativelanguage.googleapis.com/v1beta/openai
+        api-key: ${GEMINI_API_KEY}
+        completions-path: /chat/completions
+        options:
+          model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}
+          temperature: 0.2
+      embedding:
+        base-url: http://localhost:11434/v1
+        api-key: ollama
+        options:
+          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+    vectorstore:
+      pgvector:
+        dimensions: 768
+        table-name: vector_store_ollama

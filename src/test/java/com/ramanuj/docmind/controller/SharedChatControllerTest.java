@@ -22,13 +22,13 @@ import com.ramanuj.docmind.dto.SharedChatViewDto;
 import com.ramanuj.docmind.entity.MessageType;
 import com.ramanuj.docmind.exception.GlobalExceptionHandler;
 import com.ramanuj.docmind.exception.ResourceNotFoundException;
-import com.ramanuj.docmind.service.ConversationService;
+import com.ramanuj.docmind.service.ConversationSharingService;
 
 @ExtendWith(MockitoExtension.class)
 class SharedChatControllerTest {
 
 	@Mock
-	private ConversationService conversationService;
+	private ConversationSharingService conversationSharingService;
 
 	@InjectMocks
 	private SharedChatController sharedChatController;
@@ -52,7 +52,7 @@ class SharedChatControllerTest {
 				LocalDateTime.now(),
 				List.of(new ChatMessageDto(1L, MessageType.USER, "Hello?", LocalDateTime.now())));
 
-		when(conversationService.getSharedConversation("tok123")).thenReturn(view);
+		when(conversationSharingService.getSharedConversation("tok123")).thenReturn(view);
 
 		mockMvc.perform(get("/api/v1/shared/tok123"))
 				.andExpect(status().isOk())
@@ -64,7 +64,7 @@ class SharedChatControllerTest {
 
 	@Test
 	void getSharedConversation_shouldReturnNotFoundWhenMissing() throws Exception {
-		when(conversationService.getSharedConversation("missing"))
+		when(conversationSharingService.getSharedConversation("missing"))
 				.thenThrow(new ResourceNotFoundException("Shared conversation not found"));
 
 		mockMvc.perform(get("/api/v1/shared/missing"))

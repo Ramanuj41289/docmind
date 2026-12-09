@@ -16,6 +16,7 @@ import type {
   SharedChatView,
   StoredChatMessage,
   StreamMetadata,
+  StructuredAnswer,
   User,
   UserRole,
 } from '../types';
@@ -520,6 +521,24 @@ export const docmindApi = {
     );
 
     return unwrap<ChatResponse>(response);
+  },
+
+  async askStructuredQuestion({
+    question,
+    documentId,
+    topK = 5,
+    minSimilarity = 0,
+    conversationId,
+  }: ChatRequest): Promise<StructuredAnswer> {
+    const response = await api.post('/api/v1/chat/structured', {
+      question,
+      documentId: documentId || null,
+      topK,
+      minSimilarity,
+      conversationId: conversationId || null,
+    });
+
+    return unwrap<StructuredAnswer>(response);
   },
 
   // Streaming chat

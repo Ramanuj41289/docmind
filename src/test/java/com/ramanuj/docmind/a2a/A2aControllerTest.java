@@ -53,6 +53,10 @@ class A2aControllerTest {
 
 	@Test
 	void getAgentCard_shouldReturnDiscoveryMetadata() throws Exception {
+		when(orchestratorService.getSkillDescriptors()).thenReturn(List.of(
+				Map.of("id", "document-qa", "name", "Document Q&A"),
+				Map.of("id", "semantic-search", "name", "Semantic Search"),
+				Map.of("id", "conversation-compact", "name", "Compact Conversation")));
 		mockMvc.perform(get("/.well-known/agent.json"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.name").value("DocMind Document Intelligence Agent"))

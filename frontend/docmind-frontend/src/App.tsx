@@ -133,6 +133,7 @@ export default function App() {
     // Local UI state.
     const [filterText, setFilterText] = useState<string>('');
     const [streamTokens, setStreamTokens] = useState<boolean>(true);
+    const [structuredMode, setStructuredMode] = useState<boolean>(false);
     const [darkMode, setDarkMode] = useState<boolean>(true);
     const [backendConnected, setBackendConnected] = useState<boolean>(false);
 
@@ -434,7 +435,15 @@ export default function App() {
         };
 
         try {
-            if (streamTokens) {
+            if (structuredMode) {
+                const structured = await docmindApi.askStructuredQuestion(request);
+
+                updateMessage(assistantId, {
+                    content: structured.answer || '',
+                    structuredAnswer: structured,
+                    pending: false
+                });
+            } else if (streamTokens) {
                 const result = await docmindApi.streamQuestion(
                     request,
                     (token: string) => {
@@ -738,7 +747,15 @@ export default function App() {
                         sharedTitle={sharedView?.title || null}
                         onExitSharedView={handleExitSharedView}
                         streamTokens={streamTokens}
-                        setStreamTokens={setStreamTokens}
+                        setStreamTokens={(enabled: boolean) => {
+                            setStreamTokens(enabled);
+                            if (enabled) setStructuredMode(false);
+                        }}
+                        structuredMode={structuredMode}
+                        setStructuredMode={(enabled: boolean) => {
+                            setStructuredMode(enabled);
+                            if (enabled) setStreamTokens(false);
+                        }}
                         onClearChat={handleClearChat}
                         onExportChat={handleExportChat}
                         isLoading={isLoading}

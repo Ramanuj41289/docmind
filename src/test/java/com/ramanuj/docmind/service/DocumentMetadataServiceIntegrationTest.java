@@ -39,7 +39,7 @@ import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.DocumentMetadataRepository;
 
 @DataJpaTest
-@Import({ DocumentMetadataService.class, DocumentMetadataPersistenceService.class,
+@Import({ DocumentMetadataService.class, DocumentMetadataPersistenceService.class, VectorStoreCleanupService.class,
 		DocumentMetadataServiceIntegrationTest.TestConfig.class })
 class DocumentMetadataServiceIntegrationTest {
 

@@ -14,17 +14,14 @@ import com.ramanuj.docmind.repository.ChatMessageRepository;
 import com.ramanuj.docmind.repository.ConversationRepository;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import tools.jackson.databind.ObjectMapper;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class ConversationHistoryWriter {
 
 	private final ChatMessageRepository chatMessageRepository;
 	private final ConversationRepository conversationRepository;
-	private final ObjectMapper objectMapper;
+	private final CitationCodec citationCodec;
 
 	@Transactional
 	public void saveUserMessage(String conversationId, String content) {
@@ -38,20 +35,8 @@ public class ConversationHistoryWriter {
 
 	@Transactional
 	public void saveAssistantMessage(String conversationId, String content, List<CitationDto> citations) {
-		String citationsJson = serializeCitations(citations);
+		String citationsJson = citationCodec.serialize(citations);
 		saveMessage(conversationId, MessageType.ASSISTANT, content, citationsJson);
-	}
-
-	private String serializeCitations(List<CitationDto> citations) {
-		if (citations == null || citations.isEmpty() || objectMapper == null) {
-			return null;
-		}
-		try {
-			return objectMapper.writeValueAsString(citations);
-		} catch (Exception ex) {
-			log.warn("Failed to serialize citations", ex);
-			return null;
-		}
 	}
 
 	private void saveMessage(String conversationId, MessageType messageType, String content, String citationsJson) {

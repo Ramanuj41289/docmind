@@ -39,11 +39,14 @@ import com.ramanuj.docmind.dto.ConversationDto;
 import com.ramanuj.docmind.dto.ShareConversationResponseDto;
 import com.ramanuj.docmind.dto.SearchRequestDto;
 import com.ramanuj.docmind.dto.SearchResultDto;
+import com.ramanuj.docmind.dto.StructuredAnswerDto;
 import com.ramanuj.docmind.entity.MessageType;
 import com.ramanuj.docmind.entity.Role;
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.exception.GlobalExceptionHandler;
+import com.ramanuj.docmind.service.ConversationCompactionService;
 import com.ramanuj.docmind.service.ConversationService;
+import com.ramanuj.docmind.service.ConversationSharingService;
 import com.ramanuj.docmind.service.RagService;
 
 @ExtendWith(MockitoExtension.class)
@@ -54,6 +57,12 @@ class ChatControllerTest {
 
 	@Mock
 	private ConversationService conversationService;
+
+	@Mock
+	private ConversationCompactionService conversationCompactionService;
+
+	@Mock
+	private ConversationSharingService conversationSharingService;
 
 	@InjectMocks
 	private ChatController chatController;
@@ -227,7 +236,7 @@ class ChatControllerTest {
 	@Test
 	void compactConversation_shouldReturnSummary() throws Exception {
 		var dto = new CompactConversationResponseDto("conv-1", "Short summary", 10L, 4);
-		when(conversationService.compactConversation("conv-1", user)).thenReturn(dto);
+		when(conversationCompactionService.compactConversation("conv-1", user)).thenReturn(dto);
 		mockMvc.perform(post("/api/v1/chat/conversations/conv-1/compact").principal(authentication))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
@@ -249,13 +258,29 @@ class ChatControllerTest {
 	@Test
 	void shareAndRevokeConversation_shouldSucceed() throws Exception {
 		var shareDto = new ShareConversationResponseDto("tok1", "/?share=tok1", LocalDateTime.now(), null, true);
-		when(conversationService.shareConversation("conv-1", user)).thenReturn(shareDto);
+		when(conversationSharingService.shareConversation("conv-1", user)).thenReturn(shareDto);
 		mockMvc.perform(post("/api/v1/chat/conversations/conv-1/share").principal(authentication))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.shareToken").value("tok1"));
 		mockMvc.perform(delete("/api/v1/chat/conversations/conv-1/share").principal(authentication))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true));
-		verify(conversationService).revokeShare("conv-1", user);
+		verify(conversationSharingService).revokeShare("conv-1", user);
+	}
+
+	@Test
+	void askStructuredQuestion_shouldReturnStructuredAnswer() throws Exception {
+		var dto = new StructuredAnswerDto("DocMind uses pgvector.", 0.92, List.of("pgvector"), List.of("design.pdf"));
+		when(ragService.askStructuredQuestion(any(ChatRequestDto.class), eq(user))).thenReturn(dto);
+
+		mockMvc.perform(post("/api/v1/chat/structured").principal(authentication)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"question\":\"What vector store does DocMind use?\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data.answer").value("DocMind uses pgvector."))
+				.andExpect(jsonPath("$.data.confidence").value(0.92))
+				.andExpect(jsonPath("$.data.keyPoints[0]").value("pgvector"))
+				.andExpect(jsonPath("$.data.sourceFiles[0]").value("design.pdf"));
 	}
 }

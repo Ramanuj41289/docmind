@@ -72,10 +72,11 @@ class GuardrailServiceTest {
 	}
 
 	@Test
-	void isToolAllowed_shouldEnforceConfiguredAllowlist() {
-		assertTrue(guardrailService.isToolAllowed("list_documents"));
-		assertTrue(guardrailService.isToolAllowed("ASK_DOCMIND"));
-		assertFalse(guardrailService.isToolAllowed("delete_all_users"));
-		assertFalse(guardrailService.isToolAllowed(" "));
+	void mcpToolPolicy_shouldEnforceConfiguredAllowlist() {
+		var policy = new com.ramanuj.docmind.mcp.McpToolPolicyService(appProperties);
+		assertTrue(policy.isToolAllowed("list_documents"));
+		assertTrue(policy.isToolAllowed("ASK_DOCMIND"));
+		assertFalse(policy.isToolAllowed("delete_all_users"));
+		assertFalse(policy.isToolAllowed(" "));
 	}
 }

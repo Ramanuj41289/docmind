@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -34,7 +33,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
 import org.springframework.ai.document.Document;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -55,7 +53,7 @@ class DocumentMetadataServiceTest {
 	private DocumentMetadataRepository documentMetadataRepository;
 
 	@Mock
-	private JdbcTemplate jdbcTemplate;
+	private VectorStoreCleanup vectorStoreCleanup;
 
 	@Mock
 	private DocumentParserService parserService;
@@ -508,11 +506,11 @@ class DocumentMetadataServiceTest {
 
 		when(documentMetadataRepository.findByIdAndUser(documentId, user)).thenReturn(Optional.of(metadata));
 
-		when(jdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(2);
+		when(vectorStoreCleanup.deleteByDocumentId(documentId)).thenReturn(2);
 
 		documentMetadataService.deleteDocument(documentId, user);
 
-		verify(jdbcTemplate).update(contains("DELETE FROM vector_store"), eq(documentId.toString()));
+		verify(vectorStoreCleanup).deleteByDocumentId(documentId);
 
 		verify(documentMetadataRepository).delete(metadata);
 	}
@@ -526,7 +524,7 @@ class DocumentMetadataServiceTest {
 
 		when(documentMetadataRepository.findByIdAndUser(documentId, user)).thenReturn(Optional.of(metadata));
 
-		when(jdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(0);
+		when(vectorStoreCleanup.deleteByDocumentId(documentId)).thenReturn(0);
 
 		assertDoesNotThrow(() -> documentMetadataService.deleteDocument(documentId, user));
 
@@ -542,7 +540,7 @@ class DocumentMetadataServiceTest {
 
 		assertThrows(ResourceNotFoundException.class, () -> documentMetadataService.deleteDocument(documentId, user));
 
-		verifyNoInteractions(jdbcTemplate);
+		verifyNoInteractions(vectorStoreCleanup);
 		verify(documentMetadataRepository, never()).delete(any());
 	}
 
@@ -553,7 +551,7 @@ class DocumentMetadataServiceTest {
 				() -> documentMetadataService.deleteDocument(UUID.randomUUID(), null));
 
 		verifyNoInteractions(documentMetadataRepository);
-		verifyNoInteractions(jdbcTemplate);
+		verifyNoInteractions(vectorStoreCleanup);
 	}
 
 	@Test
@@ -565,7 +563,7 @@ class DocumentMetadataServiceTest {
 				() -> documentMetadataService.deleteDocument(UUID.randomUUID(), invalidUser));
 
 		verifyNoInteractions(documentMetadataRepository);
-		verifyNoInteractions(jdbcTemplate);
+		verifyNoInteractions(vectorStoreCleanup);
 	}
 
 	@Test
@@ -577,7 +575,7 @@ class DocumentMetadataServiceTest {
 
 		when(documentMetadataRepository.findByIdAndUser(documentId, user)).thenReturn(Optional.of(metadata));
 
-		when(jdbcTemplate.update(anyString(), any(Object[].class))).thenThrow(new RuntimeException("Database error"));
+		when(vectorStoreCleanup.deleteByDocumentId(documentId)).thenThrow(new RuntimeException("Database error"));
 
 		assertThrows(RuntimeException.class, () -> documentMetadataService.deleteDocument(documentId, user));
 

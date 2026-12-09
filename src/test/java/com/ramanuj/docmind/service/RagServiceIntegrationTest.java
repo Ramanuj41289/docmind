@@ -4,6 +4,8 @@ package com.ramanuj.docmind.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -39,7 +41,9 @@ import com.ramanuj.docmind.exception.VectorSearchException;
 import com.ramanuj.docmind.repository.ConversationRepository;
 
 @DataJpaTest
-@Import({ RagService.class, AppProperties.class, GuardrailService.class })
+@Import({ RagService.class, DocumentRetrievalPipelineService.class, ConversationLifecycleService.class,
+		RagContextAssembler.class, AppProperties.class, GuardrailService.class, QueryRewriterService.class,
+		DocumentRerankerService.class, TokenBudgetService.class, ModelRouterService.class })
 class RagServiceIntegrationTest {
 
 	@Autowired
@@ -62,6 +66,9 @@ class RagServiceIntegrationTest {
 
 	@MockitoBean
 	private ConversationHistoryWriter conversationHistoryWriter;
+
+	@MockitoBean
+	private HybridSearchService hybridSearchService;
 
 	private User user;
 	private User anotherUser;
@@ -100,6 +107,8 @@ class RagServiceIntegrationTest {
 						"pageNumber", 4, "distance", 0.15, "userId", user.getId().toString()));
 
 		when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(retrievedDocument));
+		when(hybridSearchService.reciprocalRankFusion(anyList(), anyList(), anyInt()))
+				.thenReturn(List.of(retrievedDocument));
 
 		SearchRequestDto request = SearchRequestDto.builder().query("What was the revenue growth?")
 				.documentId(documentId).topK(5).similaritySearch(0.7).build();
@@ -197,6 +206,8 @@ class RagServiceIntegrationTest {
 						"distance", 0.2));
 
 		when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(retrievedDocument));
+		when(hybridSearchService.reciprocalRankFusion(anyList(), anyList(), anyInt()))
+				.thenReturn(List.of(retrievedDocument));
 
 		SearchRequestDto request = SearchRequestDto.builder().query("Financial performance").build();
 

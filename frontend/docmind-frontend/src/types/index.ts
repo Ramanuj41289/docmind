@@ -38,11 +38,19 @@ export interface Citation {
   [key: string]: unknown;
 }
 
+export interface StructuredAnswer {
+  answer: string;
+  confidence: number;
+  keyPoints: string[];
+  sourceFiles: string[];
+}
+
 export interface ChatMessage {
   id: string | number;
   role: MessageRole;
   content: string;
   citations?: Citation[];
+  structuredAnswer?: StructuredAnswer;
   createdAt?: string;
   pending?: boolean;
   error?: boolean;

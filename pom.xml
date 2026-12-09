@@ -239,6 +239,26 @@
             <artifactId>modelmapper</artifactId>
             <version>3.2.8</version>
         </dependency>
+        
+        <!-- jtokkit: Local OpenAI-compatible tokenizer (cl100k_base) for counting prompt/chunk tokens and enforcing context-window budgets -->
+        <dependency>
+            <groupId>com.knuddels</groupId>
+            <artifactId>jtokkit</artifactId>
+            <version>1.1.0</version>
+        </dependency>
+
+        <!-- Resilience4j: Provides @Retry (exponential backoff for 429/transient LLM errors) and @RateLimiter for API throttling -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-spring-boot3</artifactId>
+            <version>2.3.0</version>
+        </dependency>
+
+        <!-- Spring Boot AspectJ (AOP): Enables proxy weaving required by Resilience4j @Retry and @RateLimiter annotations -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aspectj</artifactId>
+        </dependency>
 
         <!-- Spring Boot Test -->
         <dependency>

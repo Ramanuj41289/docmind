@@ -27,11 +27,13 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.ramanuj.docmind.dto.ApiResponse;
 import com.ramanuj.docmind.entity.Role;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 @EnableWebSecurity
@@ -42,6 +44,7 @@ public class SecurityConfig {
     private static final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
     private final JwtAuthenticationFilter authenticationFilter;
     private final AppProperties appProperties;
+    private final ObjectMapper objectMapper;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -79,9 +82,9 @@ public class SecurityConfig {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        String timestamp = LocalDateTime.now().toString();
-        response.getWriter().write("{" + "\"success\":false," + "\"message\":\"" + message + "\"," + "\"data\":null,"
-                        + "\"timestamp\":\"" + timestamp + "\"" + "}");
+        ApiResponse<Void> body = ApiResponse.<Void>builder().success(false).message(message).data(null)
+                .timestamp(LocalDateTime.now()).build();
+        response.getWriter().write(objectMapper.writeValueAsString(body));
         response.getWriter().flush();
     }
 

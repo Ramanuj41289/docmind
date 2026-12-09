@@ -35,6 +35,9 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
 import com.ramanuj.docmind.entity.Role;
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.service.CustomUserDetail;
@@ -232,7 +235,8 @@ class SecurityConfigTest {
 		properties.getCors().setAllowedMethods(" ");
 		properties.getCors().setAllowedHeaders(" , ");
 
-		SecurityConfig securityConfig = new SecurityConfig(Mockito.mock(JwtAuthenticationFilter.class), properties);
+		SecurityConfig securityConfig = new SecurityConfig(Mockito.mock(JwtAuthenticationFilter.class), properties,
+				JsonMapper.builder().build());
 
 		CorsConfigurationSource source = securityConfig.corsConfigurationSource();
 
@@ -254,6 +258,11 @@ class SecurityConfigTest {
 		@Bean
 		AppProperties appProperties() {
 			return new AppProperties();
+		}
+
+		@Bean
+		ObjectMapper objectMapper() {
+			return JsonMapper.builder().build();
 		}
 
 		@Bean

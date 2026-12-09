@@ -8,45 +8,46 @@ import java.util.UUID;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import com.ramanuj.docmind.config.SecurityUtils;
 import com.ramanuj.docmind.dto.ChatRequestDto;
 import com.ramanuj.docmind.dto.ChatResponseDto;
 import com.ramanuj.docmind.dto.CompactConversationResponseDto;
+import com.ramanuj.docmind.dto.DocumentMetadataDto;
 import com.ramanuj.docmind.dto.SearchRequestDto;
 import com.ramanuj.docmind.dto.SearchResultDto;
-import com.ramanuj.docmind.entity.DocumentMetadata;
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.exception.GuardrailViolationException;
-import com.ramanuj.docmind.repository.DocumentMetadataRepository;
-import com.ramanuj.docmind.service.ConversationService;
+import com.ramanuj.docmind.service.ConversationCompactionService;
+import com.ramanuj.docmind.service.DocumentMetadataService;
 import com.ramanuj.docmind.service.GuardrailService;
 import com.ramanuj.docmind.service.RagService;
 
 @Component
 public class DocMindMcpTools {
 
-	private final DocumentMetadataRepository documentMetadataRepository;
+	private final DocumentMetadataService documentMetadataService;
 	private final RagService ragService;
-	private final ConversationService conversationService;
+	private final ConversationCompactionService conversationCompactionService;
 	private final GuardrailService guardrailService;
+	private final McpToolPolicy mcpToolPolicy;
 
-	public DocMindMcpTools(DocumentMetadataRepository documentMetadataRepository, @Lazy RagService ragService,
-			@Lazy ConversationService conversationService, GuardrailService guardrailService) {
-		this.documentMetadataRepository = documentMetadataRepository;
+	public DocMindMcpTools(DocumentMetadataService documentMetadataService, @Lazy RagService ragService,
+			@Lazy ConversationCompactionService conversationCompactionService, GuardrailService guardrailService,
+			McpToolPolicy mcpToolPolicy) {
+		this.documentMetadataService = documentMetadataService;
 		this.ragService = ragService;
-		this.conversationService = conversationService;
+		this.conversationCompactionService = conversationCompactionService;
 		this.guardrailService = guardrailService;
+		this.mcpToolPolicy = mcpToolPolicy;
 	}
 
 	@Tool(name = "list_documents", description = "List uploaded documents belonging to the authenticated DocMind user.")
 	public List<Map<String, Object>> listDocuments() {
 		requireToolAllowed("list_documents");
 		User user = requireAuthenticatedUser();
-		List<DocumentMetadata> docs = documentMetadataRepository.findByUserOrderByCreatedAtDesc(user);
+		List<DocumentMetadataDto> docs = documentMetadataService.getAllDocuments(user);
 		return docs.stream().map(doc -> {
 			Map<String, Object> item = new LinkedHashMap<>();
 			item.put("id", doc.getId() != null ? doc.getId().toString() : null);
@@ -87,19 +88,16 @@ public class DocMindMcpTools {
 			@ToolParam(description = "Conversation ID to compact") String conversationId) {
 		requireToolAllowed("compact_conversation");
 		User user = requireAuthenticatedUser();
-		return conversationService.compactConversation(conversationId, user);
+		return conversationCompactionService.compactConversation(conversationId, user);
 	}
 
 	private void requireToolAllowed(String toolName) {
-		if (!guardrailService.isToolAllowed(toolName))
+		if (!mcpToolPolicy.isToolAllowed(toolName))
 			throw new GuardrailViolationException("MCP tool is not in allowlist: " + toolName);
 	}
 
 	private User requireAuthenticatedUser() {
-		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-		if (auth != null && auth.getPrincipal() instanceof User user)
-			return user;
-		throw new AccessDeniedException("Authenticated user is required for MCP tool execution");
+		return SecurityUtils.requireAuthenticatedUser();
 	}
 
 	private UUID parseOptionalUuid(String raw) {

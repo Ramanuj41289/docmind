@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ramanuj.docmind.dto.ApiResponse;
 import com.ramanuj.docmind.dto.SharedChatViewDto;
-import com.ramanuj.docmind.service.ConversationService;
+import com.ramanuj.docmind.service.ConversationSharingService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +20,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SharedChatController {
 
-	private final ConversationService conversationService;
+	private final ConversationSharingService conversationSharingService;
 
 	@Operation(summary = "Get shared conversation", description = "Public read-only endpoint for viewing a shared conversation by token.")
 	@GetMapping("/{shareToken}")
 	public ResponseEntity<ApiResponse<SharedChatViewDto>> getSharedConversation(@PathVariable String shareToken) {
-		SharedChatViewDto view = conversationService.getSharedConversation(shareToken);
+		SharedChatViewDto view = conversationSharingService.getSharedConversation(shareToken);
 		return ResponseEntity.ok(ApiResponse.<SharedChatViewDto>builder().success(true).message("Shared conversation retrieved successfully")
 				.data(view).timestamp(LocalDateTime.now()).build());
 	}

@@ -122,22 +122,27 @@ class JwtAuthenticationFilterTest {
 		verifyNoInteractions(jwtService);
 		verifyNoInteractions(userDetailService);
 		verify(filterChain).doFilter(request, response);
+	}
+
+	@Test
+	void correlationFilter_shouldGenerateRequestIdWhenMissing() throws ServletException, IOException {
+		new RequestCorrelationFilter().doFilter(request, response, filterChain);
 		assertNotNull(response.getHeader("X-Request-Id"));
 		assertEquals(response.getHeader("X-Request-Id"), request.getAttribute("requestId"));
 	}
 
 	@Test
-	void doFilter_shouldPropagateIncomingRequestId() throws ServletException, IOException {
+	void correlationFilter_shouldPropagateIncomingRequestId() throws ServletException, IOException {
 		request.addHeader("X-Request-Id", "req-123");
-		jwtAuthenticationFilter.doFilter(request, response, filterChain);
+		new RequestCorrelationFilter().doFilter(request, response, filterChain);
 		assertEquals("req-123", response.getHeader("X-Request-Id"));
 		assertEquals("req-123", request.getAttribute("requestId"));
 	}
 
 	@Test
-	void doFilter_shouldGenerateRequestIdWhenIncomingIsBlank() throws ServletException, IOException {
+	void correlationFilter_shouldGenerateRequestIdWhenIncomingIsBlank() throws ServletException, IOException {
 		request.addHeader("X-Request-Id", "   ");
-		jwtAuthenticationFilter.doFilter(request, response, filterChain);
+		new RequestCorrelationFilter().doFilter(request, response, filterChain);
 		String generated = response.getHeader("X-Request-Id");
 		assertNotNull(generated);
 		assertFalse(generated.isBlank());

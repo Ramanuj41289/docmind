@@ -43,6 +43,7 @@ import com.ramanuj.docmind.config.AppProperties;
 import com.ramanuj.docmind.dto.ChatRequestDto;
 import com.ramanuj.docmind.dto.SearchRequestDto;
 import com.ramanuj.docmind.dto.SearchResultDto;
+import com.ramanuj.docmind.dto.StructuredAnswerDto;
 import com.ramanuj.docmind.entity.Conversation;
 import com.ramanuj.docmind.entity.DocumentMetadata;
 import com.ramanuj.docmind.entity.User;
@@ -74,15 +75,40 @@ class RagServiceTest {
 	@Mock
 	private ConversationHistoryWriter conversationHistoryWriter;
 
+	@Mock
+	private GuardrailService guardrailService;
+
+	@Mock
+	private QueryRewriterService queryRewriterService;
+
+	@Mock
+	private HybridSearchService hybridSearchService;
+
+	@Mock
+	private DocumentRerankerService documentRerankerService;
+
+	@Mock
+	private TokenBudgetService tokenBudgetService;
+
+	@Mock
+	private ModelRouterService modelRouterService;
+
 	private AppProperties appProperties;
+	private DocumentRetrievalPipeline documentRetrievalPipeline;
+	private ConversationLifecycleService conversationLifecycleService;
+	private RagContextAssembler ragContextAssembler;
 	private RagService ragService;
 	private User user;
 
 	@BeforeEach
 	void setUp() {
 		appProperties = new AppProperties();
-		ragService = new RagService(vectorStore, appProperties, chatClient, conversationRepository,
-				documentMetadataRepository, sessionHistoryMigrationService, conversationHistoryWriter);
+		documentRetrievalPipeline = new DocumentRetrievalPipelineService(vectorStore, appProperties,
+				documentMetadataRepository, null, null, null, null);
+		conversationLifecycleService = new ConversationLifecycleService(conversationRepository);
+		ragContextAssembler = new RagContextAssembler();
+		ragService = new RagService(documentRetrievalPipeline, appProperties, chatClient, conversationLifecycleService,
+				sessionHistoryMigrationService, conversationHistoryWriter, null, null, ragContextAssembler);
 		user = User.builder().id(1L).username("testuser").email("testuser@example.com").password("password").build();
 	}
 
@@ -531,8 +557,110 @@ class RagServiceTest {
 	}
 
 	// --------------------------------------------------
+	// Structured output & advanced RAG pipeline tests
+	// --------------------------------------------------
+
+	@Test
+	void askStructuredQuestion_shouldReturnStructuredAnswerAndInvokeModelRouter() {
+		RagService fullRagService = createFullRagService();
+		Document doc = new Document("DocMind uses Spring AI and pgvector.",
+				Map.of("fileName", "architecture.pdf", "pageNumber", 1));
+		StructuredAnswerDto expected = new StructuredAnswerDto("DocMind uses Spring AI and pgvector.", 0.95,
+				List.of("Spring AI", "pgvector"), List.of("architecture.pdf"));
+
+		stubNewConversation();
+		when(guardrailService.validateAndSanitizeInput("What stack does DocMind use?"))
+				.thenReturn("What stack does DocMind use?");
+		when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(doc));
+		when(hybridSearchService.keywordSearch("What stack does DocMind use?", 1L, null, 5)).thenReturn(List.of());
+		when(hybridSearchService.reciprocalRankFusion(List.of(doc), List.of(), 10)).thenReturn(List.of(doc));
+		when(documentRerankerService.rerank("What stack does DocMind use?", List.of(doc), 5)).thenReturn(List.of(doc));
+		when(tokenBudgetService.fitWithinBudget(List.of(doc), 3000)).thenReturn(List.of(doc));
+		when(modelRouterService.selectModelTier("What stack does DocMind use?", 1)).thenReturn("fast");
+		when(guardrailService.hasSufficientRetrievalContext(List.of(doc), null)).thenReturn(true);
+		when(chatClient.prompt().system(ArgumentMatchers.<Consumer<ChatClient.PromptSystemSpec>>any())
+				.user("What stack does DocMind use?")
+				.advisors(ArgumentMatchers.<Consumer<ChatClient.AdvisorSpec>>any()).call()
+				.entity(StructuredAnswerDto.class)).thenReturn(expected);
+
+		ChatRequestDto request = ChatRequestDto.builder().question("What stack does DocMind use?").build();
+		StructuredAnswerDto result = fullRagService.askStructuredQuestion(request, user);
+
+		assertNotNull(result);
+		assertEquals("DocMind uses Spring AI and pgvector.", result.answer());
+		assertEquals(0.95, result.confidence());
+		verify(modelRouterService).selectModelTier("What stack does DocMind use?", 1);
+	}
+
+	@Test
+	void askStructuredQuestion_shouldReturnRefusalWhenGuardrailContextInsufficient() {
+		RagService fullRagService = createFullRagService();
+		stubNewConversation();
+		when(guardrailService.validateAndSanitizeInput("Unknown topic")).thenReturn("Unknown topic");
+		when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
+		when(hybridSearchService.keywordSearch("Unknown topic", 1L, null, 5)).thenReturn(List.of());
+		when(hybridSearchService.reciprocalRankFusion(List.of(), List.of(), 10)).thenReturn(List.of());
+		when(documentRerankerService.rerank("Unknown topic", List.of(), 5)).thenReturn(List.of());
+		when(tokenBudgetService.fitWithinBudget(List.of(), 3000)).thenReturn(List.of());
+		when(modelRouterService.selectModelTier("Unknown topic", 0)).thenReturn("fast");
+		when(guardrailService.hasSufficientRetrievalContext(List.of(), null)).thenReturn(false);
+
+		ChatRequestDto request = ChatRequestDto.builder().question("Unknown topic").build();
+		StructuredAnswerDto result = fullRagService.askStructuredQuestion(request, user);
+
+		assertEquals(GuardrailService.EMPTY_DOC_CONTEXT_REFUSAL, result.answer());
+		assertEquals(0.0, result.confidence());
+		assertTrue(result.keyPoints().isEmpty());
+	}
+
+	@Test
+	void askQuestion_shouldUseQueryRewriterHybridRerankerTokenBudgetAndModelRouter() {
+		RagService fullRagService = createFullRagService();
+		Conversation conversation = Conversation.builder().id("conv-adv").user(user)
+				.compactedSummary("User asked about Spring Boot.").build();
+		Document doc = new Document("Spring AI provides ChatClient.",
+				Map.of("fileName", "guide.pdf", "pageNumber", 2));
+
+		when(conversationRepository.findByIdAndUser("conv-adv", user)).thenReturn(Optional.of(conversation));
+		when(guardrailService.validateAndSanitizeInput("How does it work?")).thenReturn("How does it work?");
+		when(queryRewriterService.rewriteForRetrieval("How does it work?", "User asked about Spring Boot."))
+				.thenReturn("How does Spring AI ChatClient work?");
+		when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(doc));
+		when(hybridSearchService.keywordSearch("How does Spring AI ChatClient work?", 1L, null, 5))
+				.thenReturn(List.of(doc));
+		when(hybridSearchService.reciprocalRankFusion(List.of(doc), List.of(doc), 10)).thenReturn(List.of(doc));
+		when(documentRerankerService.rerank("How does Spring AI ChatClient work?", List.of(doc), 5))
+				.thenReturn(List.of(doc));
+		when(tokenBudgetService.fitWithinBudget(List.of(doc), 3000)).thenReturn(List.of(doc));
+		when(modelRouterService.selectModelTier("How does it work?", 1)).thenReturn("fast");
+		when(guardrailService.hasSufficientRetrievalContext(List.of(doc), null)).thenReturn(true);
+		stubChatResponse("It uses ChatClient.");
+		when(guardrailService.sanitizeOutput("It uses ChatClient.")).thenReturn("It uses ChatClient.");
+
+		ChatRequestDto request = ChatRequestDto.builder().conversationId("conv-adv").question("How does it work?")
+				.build();
+		var response = fullRagService.askQuestion(request, user);
+
+		assertEquals("It uses ChatClient.", response.getAnswer());
+		verify(queryRewriterService).rewriteForRetrieval("How does it work?", "User asked about Spring Boot.");
+		verify(hybridSearchService).reciprocalRankFusion(List.of(doc), List.of(doc), 10);
+		verify(documentRerankerService).rerank("How does Spring AI ChatClient work?", List.of(doc), 5);
+		verify(tokenBudgetService).fitWithinBudget(List.of(doc), 3000);
+		verify(modelRouterService).selectModelTier("How does it work?", 1);
+	}
+
+	// --------------------------------------------------
 	// Test helpers
 	// --------------------------------------------------
+
+	private RagService createFullRagService() {
+		DocumentRetrievalPipeline fullPipeline = new DocumentRetrievalPipelineService(vectorStore, appProperties,
+				documentMetadataRepository, queryRewriterService, hybridSearchService, documentRerankerService,
+				tokenBudgetService);
+		return new RagService(fullPipeline, appProperties, chatClient, conversationLifecycleService,
+				sessionHistoryMigrationService, conversationHistoryWriter, guardrailService, modelRouterService,
+				ragContextAssembler);
+	}
 
 	private void stubNewConversation() {
 		when(conversationRepository.findByIdAndUser(anyString(), any(User.class))).thenReturn(Optional.empty());

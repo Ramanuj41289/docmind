@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import com.ramanuj.docmind.config.AppProperties;
@@ -41,9 +42,11 @@ import com.ramanuj.docmind.exception.VectorSearchException;
 import com.ramanuj.docmind.repository.ConversationRepository;
 
 @DataJpaTest
+@TestPropertySource(properties = "app.cache.enabled=false")
 @Import({ RagService.class, DocumentRetrievalPipelineService.class, ConversationLifecycleService.class,
 		RagContextAssembler.class, AppProperties.class, GuardrailService.class, QueryRewriterService.class,
-		DocumentRerankerService.class, TokenBudgetService.class, ModelRouterService.class })
+		DocumentRerankerService.class, TokenBudgetService.class, ModelRouterService.class,
+		NoOpSemanticCacheService.class })
 class RagServiceIntegrationTest {
 
 	@Autowired
@@ -69,6 +72,9 @@ class RagServiceIntegrationTest {
 
 	@MockitoBean
 	private HybridSearchService hybridSearchService;
+
+	@MockitoBean
+	private RagMetricsRecorder ragMetricsRecorder;
 
 	private User user;
 	private User anotherUser;

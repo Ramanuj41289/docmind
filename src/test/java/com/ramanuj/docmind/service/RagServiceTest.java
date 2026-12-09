@@ -93,6 +93,12 @@ class RagServiceTest {
 	@Mock
 	private ModelRouterService modelRouterService;
 
+	@Mock
+	private RagMetricsRecorder ragMetricsRecorder;
+
+	@Mock
+	private SemanticCache semanticCache;
+
 	private AppProperties appProperties;
 	private DocumentRetrievalPipeline documentRetrievalPipeline;
 	private ConversationLifecycleService conversationLifecycleService;
@@ -108,7 +114,8 @@ class RagServiceTest {
 		conversationLifecycleService = new ConversationLifecycleService(conversationRepository);
 		ragContextAssembler = new RagContextAssembler();
 		ragService = new RagService(documentRetrievalPipeline, appProperties, chatClient, conversationLifecycleService,
-				sessionHistoryMigrationService, conversationHistoryWriter, null, null, ragContextAssembler);
+				sessionHistoryMigrationService, conversationHistoryWriter, null, null, ragContextAssembler, null,
+				null, null);
 		user = User.builder().id(1L).username("testuser").email("testuser@example.com").password("password").build();
 	}
 
@@ -659,7 +666,7 @@ class RagServiceTest {
 				tokenBudgetService);
 		return new RagService(fullPipeline, appProperties, chatClient, conversationLifecycleService,
 				sessionHistoryMigrationService, conversationHistoryWriter, guardrailService, modelRouterService,
-				ragContextAssembler);
+				ragContextAssembler, ragMetricsRecorder, tokenBudgetService, semanticCache);
 	}
 
 	private void stubNewConversation() {

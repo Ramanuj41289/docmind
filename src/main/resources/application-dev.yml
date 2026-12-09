@@ -1,4 +1,12 @@
 spring:
+    data:
+        redis:
+            host: ${REDIS_HOST:localhost}
+            port: ${REDIS_PORT:6379}
+            password: ${REDIS_PASSWORD:}
+            ssl:
+                enabled: ${REDIS_SSL:true}
+
     datasource:
         url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:docmind}
         username: ${DB_USER:postgres}
@@ -43,6 +51,9 @@ spring:
                     initialize-schema: always
 
 app:
+  cache:
+    enabled: ${REDIS_CACHE_ENABLED:true}
+    ttl-minutes: 60
   bootstrap-admin:
     username: ${BOOTSTRAP_ADMIN_USERNAME:}
     email: ${BOOTSTRAP_ADMIN_EMAIL:}
@@ -89,3 +100,15 @@ resilience4j:
         limitForPeriod: 20
         limitRefreshPeriod: 1m
         timeoutDuration: 0s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: docmind-backend

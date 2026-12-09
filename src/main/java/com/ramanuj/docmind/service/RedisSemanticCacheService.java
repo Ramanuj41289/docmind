@@ -1,0 +1,73 @@
+package com.ramanuj.docmind.service;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Upstash Redis-backed {@link SemanticCache} with normalized query keys and TTL expiration.
+ */
+@Service
+@RequiredArgsConstructor
+@ConditionalOnProperty(name = "app.cache.enabled", havingValue = "true")
+public class RedisSemanticCacheService implements SemanticCache {
+
+	private static final Logger logger = LoggerFactory.getLogger(RedisSemanticCacheService.class);
+
+	private final StringRedisTemplate redisTemplate;
+
+	@Value("${app.cache.ttl-minutes:60}")
+	private long ttlMinutes;
+
+	@Override
+	public Optional<String> get(Long userId, UUID documentId, String question) {
+		try {
+			String value = redisTemplate.opsForValue().get(buildKey(userId, documentId, question));
+			return Optional.ofNullable(value);
+		} catch (Exception ex) {
+			logger.warn("Redis cache lookup failed, falling back to live RAG: {}", ex.getMessage());
+			return Optional.empty();
+		}
+	}
+
+	@Override
+	public void put(Long userId, UUID documentId, String question, String answer) {
+		if (answer == null || answer.isBlank()) {
+			return;
+		}
+		try {
+			redisTemplate.opsForValue().set(buildKey(userId, documentId, question), answer,
+					Duration.ofMinutes(ttlMinutes));
+		} catch (Exception ex) {
+			logger.warn("Redis cache write failed: {}", ex.getMessage());
+		}
+	}
+
+	private String buildKey(Long userId, UUID documentId, String question) {
+		String normalized = question == null ? "" : question.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+		String docScope = documentId != null ? documentId.toString() : "all";
+		return "docmind:rag:v1:%s:%s:%s".formatted(userId, docScope, sha256(normalized));
+	}
+
+	private String sha256(String input) {
+		try {
+			byte[] hash = MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8));
+			return HexFormat.of().formatHex(hash);
+		} catch (Exception ex) {
+			return Integer.toHexString(input.hashCode());
+		}
+	}
+}

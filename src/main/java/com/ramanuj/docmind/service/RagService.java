@@ -57,6 +57,9 @@ public class RagService {
 	private final GuardrailService guardrailService;
 	private final ModelRouter modelRouter;
 	private final RagContextAssembler ragContextAssembler;
+	private final RagMetricsRecorder ragMetricsRecorder;
+	private final TokenBudgetManager tokenBudgetManager;
+	private final SemanticCache semanticCache;
 
 	// --------------------------------------------------
 	// Non-streaming chat
@@ -76,6 +79,25 @@ public class RagService {
 		String sanitizedQuestion = guardrailService != null
 				? guardrailService.validateAndSanitizeInput(request.getQuestion())
 				: request.getQuestion();
+		if (semanticCache != null) {
+			var cachedAnswer = semanticCache.get(user.getId(), effectiveDocumentId, sanitizedQuestion);
+			if (cachedAnswer.isPresent()) {
+				String hitAnswer = cachedAnswer.get();
+				conversationHistoryWriter.saveUserMessage(conversationId, sanitizedQuestion);
+				conversationHistoryWriter.saveAssistantMessage(conversationId, hitAnswer, List.of());
+				long hitTime = System.currentTimeMillis() - startTime;
+				if (ragMetricsRecorder != null) {
+					ragMetricsRecorder.recordCacheLookup(true);
+					ragMetricsRecorder.recordRagRequest("cache", "cached", hitTime, 0);
+				}
+				logger.info("Semantic cache HIT for userId={}, conversationId={}, responseTime={}ms", user.getId(),
+						conversationId, hitTime);
+				return ChatResponseDto.builder().answer(hitAnswer).conversationId(conversationId)
+						.citations(List.of()).responseTimeMs(hitTime).build();
+			}
+			if (ragMetricsRecorder != null) 
+				ragMetricsRecorder.recordCacheLookup(false);
+		}
 		List<Document> retrieved = documentRetrievalPipeline.retrieveRelevantDocuments(sanitizedQuestion,
 				effectiveDocumentId, request.getTopK(), request.getMinSimilarity(), user, compactedSummary);
 		String modelTier = resolveModelTier(sanitizedQuestion, retrieved.size());
@@ -86,6 +108,7 @@ public class RagService {
 
 		// Persist the user message independently of the LLM response.
 		conversationHistoryWriter.saveUserMessage(conversationId, sanitizedQuestion);
+		
 		if (guardrailService != null
 				&& !guardrailService.hasSufficientRetrievalContext(retrieved, effectiveDocumentId)) {
 			String refusal = GuardrailService.EMPTY_DOC_CONTEXT_REFUSAL;
@@ -99,15 +122,19 @@ public class RagService {
 						.param("compacted_summary", compactedSummary))
 				.user(sanitizedQuestion).advisors(SessionAdvisors.session(conversationId)).call().content();
 		String answer = guardrailService != null ? guardrailService.sanitizeOutput(rawAnswer) : rawAnswer;
-		if (answer != null && !answer.isBlank()) {
-			conversationHistoryWriter.saveAssistantMessage(conversationId, answer, citations);
-		}
 		long responseTime = System.currentTimeMillis() - startTime;
 		logger.info("askQuestion completed for userId={}, conversationId={}, responseTime={}ms", user.getId(),
 				conversationId, responseTime);
+		if (answer != null && !answer.isBlank()) {
+			conversationHistoryWriter.saveAssistantMessage(conversationId, answer, citations);
+			if (semanticCache != null) {
+				semanticCache.put(user.getId(), effectiveDocumentId, sanitizedQuestion, answer);
+			}
+		}
 		Map<String, Object> evalMetadata = appProperties.getEval().isIncludeMetadata()
 				? ragContextAssembler.buildEvalMetadata(retrieved, citations, answer, responseTime)
 				: null;
+		recordMetrics("blocking", modelTier, responseTime, retrieved.size(), context + sanitizedQuestion, answer);
 		return ChatResponseDto.builder().answer(answer).conversationId(conversationId).citations(citations)
 				.responseTimeMs(responseTime).evalMetadata(evalMetadata).build();
 	}
@@ -125,6 +152,7 @@ public class RagService {
 	public StructuredAnswerDto askStructuredQuestion(ChatRequestDto request, User user) {
 		validateUser(user);
 		validateRequest(request);
+		long startTime = System.currentTimeMillis();
 		String conversationId = conversationLifecycleService.resolveConversationId(request.getConversationId());
 		Conversation conversation = conversationLifecycleService.ensureConversationExists(conversationId, user,
 				request.getQuestion(), request.getDocumentId());
@@ -143,8 +171,9 @@ public class RagService {
 			return new StructuredAnswerDto(GuardrailService.EMPTY_DOC_CONTEXT_REFUSAL, 0.0, List.of(), List.of());
 		}
 		String context = ragContextAssembler.buildContextString(retrieved);
-		// Use an ephemeral session ID so prior assistant turns (and Groq reasoning_content) are not replayed.
-		return chatClient.prompt().system(system -> system.text("""
+		// Use an ephemeral session ID so prior assistant turns (and Groq
+		// reasoning_content) are not replayed.
+		StructuredAnswerDto structured = chatClient.prompt().system(system -> system.text("""
 				Answer using ONLY the provided context:
 				{doc_context}
 				Return a concise answer, a confidence score between 0.0 and 1.0,
@@ -152,6 +181,10 @@ public class RagService {
 				""").param("doc_context", context)).user(sanitizedQuestion)
 				.advisors(SessionAdvisors.session(UUID.randomUUID().toString())).call()
 				.entity(StructuredAnswerDto.class);
+		long responseTime = System.currentTimeMillis() - startTime;
+		recordMetrics("structured", modelTier, responseTime, retrieved.size(), context + sanitizedQuestion,
+				structured != null ? structured.answer() : "");
+		return structured;
 	}
 
 	// --------------------------------------------------
@@ -160,6 +193,7 @@ public class RagService {
 	public Flux<String> streamQuestionAnswer(ChatRequestDto request, User user) {
 		validateUser(user);
 		validateRequest(request);
+		long startTime = System.currentTimeMillis();
 		String sanitizedQuestion = guardrailService != null
 				? guardrailService.validateAndSanitizeInput(request.getQuestion())
 				: request.getQuestion();
@@ -201,6 +235,9 @@ public class RagService {
 						if (!answer.isBlank()) {
 							conversationHistoryWriter.saveAssistantMessage(conversationId, answer, citations);
 						}
+						long responseTime = System.currentTimeMillis() - startTime;
+						recordMetrics("streaming", modelTier, responseTime, retrieved.size(),
+								context + sanitizedQuestion, answer);
 						logger.info("RAG stream completed successfully: {}", conversationId);
 					}).doOnError(error -> logger.error("RAG stream failed: {}", conversationId, error))
 					.doFinally(signal -> logger.info("RAG stream terminated: conversationId={}, signal={}",
@@ -220,16 +257,25 @@ public class RagService {
 				.build();
 	}
 
-	private void validateUser(User user) {
-		if (user == null || user.getId() == null) {
-			throw new IllegalArgumentException("Authenticated user is required");
+	private void recordMetrics(String mode, String modelTier, long responseTimeMs, int retrievedChunks,
+			String inputText, String outputText) {
+		if (ragMetricsRecorder == null)
+			return;
+		ragMetricsRecorder.recordRagRequest(mode, modelTier, responseTimeMs, retrievedChunks);
+		if (tokenBudgetManager != null) {
+			ragMetricsRecorder.recordTokenCount("input", tokenBudgetManager.countTokens(inputText));
+			ragMetricsRecorder.recordTokenCount("output", tokenBudgetManager.countTokens(outputText));
 		}
 	}
 
+	private void validateUser(User user) {
+		if (user == null || user.getId() == null)
+			throw new IllegalArgumentException("Authenticated user is required");
+	}
+
 	private void validateRequest(ChatRequestDto request) {
-		if (request == null || request.getQuestion() == null || request.getQuestion().isBlank()) {
+		if (request == null || request.getQuestion() == null || request.getQuestion().isBlank())
 			throw new IllegalArgumentException("Question is required");
-		}
 	}
 
 	private String resolveModelTier(String question, int retrievedChunkCount) {

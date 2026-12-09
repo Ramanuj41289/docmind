@@ -259,6 +259,24 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aspectj</artifactId>
         </dependency>
+        
+        <!-- Spring Boot Actuator: Exposes /actuator/health, /actuator/info, and /actuator/metrics endpoints -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- Micrometer Prometheus Registry: Exposes /actuator/prometheus scrape endpoint for Prometheus & Grafana Cloud -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+        
+         <!-- Spring Data Redis: Connects to Upstash Redis (TLS) for semantic query/response caching -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
 
         <!-- Spring Boot Test -->
         <dependency>

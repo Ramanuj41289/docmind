@@ -8,7 +8,8 @@ import {
   User,
   LogOut,
   LogIn,
-  ShieldCheck
+  ShieldCheck,
+  Bot
 } from 'lucide-react';
 
 import type { Document } from '../types';
@@ -24,6 +25,7 @@ interface NavbarProps {
   onOpenAuth: () => void;
   onLogout: () => void;
   onOpenAdmin: () => void;
+  onOpenAgent: () => void;
   isAdmin?: boolean;
 }
 
@@ -38,6 +40,7 @@ export default function Navbar({
   onOpenAuth,
   onLogout,
   onOpenAdmin,
+  onOpenAgent,
   isAdmin = false
 }: NavbarProps) {
   const selectedDocumentName =
@@ -137,6 +140,19 @@ export default function Navbar({
           <span>Swagger API</span>
           <ExternalLink className="w-3 h-3 text-slate-400" />
         </a>
+
+        {/* Agent & HITL Button */}
+        {currentUser && (
+          <button
+            type="button"
+            onClick={onOpenAgent}
+            className="hidden sm:flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-1.5 text-xs font-medium text-purple-300 transition hover:bg-purple-500/20"
+            title="Run LangChain4j audits and approve/reject LangGraph4j HITL workflows"
+          >
+            <Bot className="h-3.5 w-3.5" />
+            Agent &amp; HITL
+          </button>
+        )}
 
         {/* Admin Button */}
         {currentUser && isAdmin && (

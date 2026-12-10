@@ -283,6 +283,27 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-opentelemetry</artifactId>
 		</dependency>
+		
+		<!-- LangChain4j Core: Provides declarative AiServices interfaces and structured agent abstractions -->
+		<dependency>
+			<groupId>dev.langchain4j</groupId>
+			<artifactId>langchain4j</artifactId>
+			<version>1.24.1</version>
+		</dependency>
+
+		<!-- LangChain4j OpenAI Adapter: Connects AiServices to OpenAI-compatible chat endpoints (GPT, Groq, Ollama) -->
+		<dependency>
+			<groupId>dev.langchain4j</groupId>
+			<artifactId>langchain4j-open-ai</artifactId>
+			<version>1.24.1</version>
+		</dependency>
+
+		<!-- LangGraph4j Core: Stateful multi-step agent graph engine with interruptible Human-in-the-Loop (HITL) checkpoints -->
+		<dependency>
+			<groupId>org.bsc.langgraph4j</groupId>
+			<artifactId>langgraph4j-core</artifactId>
+			<version>1.9.13</version>
+		</dependency>
 
         <!-- Spring Boot Test -->
         <dependency>

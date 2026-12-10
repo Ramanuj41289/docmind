@@ -39,6 +39,7 @@ const SearchModal = lazy(() => import('./components/SearchModal'));
 const DocumentChunkModal = lazy(() => import('./components/DocumentChunkModal'));
 const AuthModal = lazy(() => import('./components/AuthModal'));
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
+const AgentWorkflowModal = lazy(() => import('./components/AgentWorkflowModal'));
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -144,6 +145,7 @@ export default function App() {
 
     const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
     const [adminPanelOpen, setAdminPanelOpen] = useState<boolean>(false);
+    const [agentModalOpen, setAgentModalOpen] = useState<boolean>(false);
     const [isCompacting, setIsCompacting] = useState<boolean>(false);
     const [isSharing, setIsSharing] = useState<boolean>(false);
     const [sharedView, setSharedView] = useState<SharedChatView | null>(null);
@@ -682,6 +684,7 @@ export default function App() {
                 onOpenAuth={() => setAuthModalOpen(true)}
                 onLogout={handleLogout}
                 onOpenAdmin={handleOpenAdmin}
+                onOpenAgent={() => setAgentModalOpen(true)}
                 isAdmin={isAdmin}
             />
 
@@ -806,6 +809,16 @@ export default function App() {
                     <AdminPanel
                         isOpen={adminPanelOpen && isAdmin}
                         onClose={handleCloseAdmin}
+                        showToast={showToast}
+                    />
+                )}
+
+                {agentModalOpen && (
+                    <AgentWorkflowModal
+                        isOpen={agentModalOpen}
+                        onClose={() => setAgentModalOpen(false)}
+                        documents={documents}
+                        selectedDoc={selectedDoc}
                         showToast={showToast}
                     />
                 )}

@@ -675,4 +675,41 @@ export const docmindApi = {
 
     return metadata;
   },
+
+  // LangChain4j & LangGraph4j Agentic Workflows
+
+  async auditDocument(payload: {
+    documentId: string;
+    focus: string;
+  }): Promise<import('../types').StructuredAudit> {
+    const response = await api.post('/api/v1/agent/audit', payload);
+    return unwrap<import('../types').StructuredAudit>(response);
+  },
+
+  async startHitlWorkflow(payload: {
+    documentId: string;
+    actionType: string;
+    focus: string;
+  }): Promise<import('../types').HitlWorkflowStatus> {
+    const response = await api.post('/api/v1/agent/workflows/start', payload);
+    return unwrap<import('../types').HitlWorkflowStatus>(response);
+  },
+
+  async getPendingHitlWorkflows(): Promise<
+    import('../types').HitlWorkflowStatus[]
+  > {
+    const response = await api.get('/api/v1/agent/workflows/pending');
+    return unwrap<import('../types').HitlWorkflowStatus[]>(response);
+  },
+
+  async decideHitlWorkflow(
+    threadId: string,
+    payload: { approved: boolean; comment?: string }
+  ): Promise<import('../types').HitlWorkflowStatus> {
+    const response = await api.post(
+      `/api/v1/agent/workflows/${encodeURIComponent(threadId)}/decision`,
+      payload
+    );
+    return unwrap<import('../types').HitlWorkflowStatus>(response);
+  },
 };

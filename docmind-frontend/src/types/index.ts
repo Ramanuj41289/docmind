@@ -150,6 +150,41 @@ export interface AdminStatus {
   regularUsers: number;
 }
 
+export interface StructuredAudit {
+  summary: string;
+  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | string;
+  keyFindings: string[];
+  recommendedActions: string[];
+}
+
+export interface DocumentAuditRequest {
+  documentId: string;
+  focus: string;
+}
+
+export interface HitlWorkflowRequest {
+  documentId: string;
+  actionType: string;
+  focus: string;
+}
+
+export interface HitlDecisionRequest {
+  approved: boolean;
+  comment?: string;
+}
+
+export interface HitlWorkflowStatus {
+  threadId: string;
+  documentId: string;
+  actionType: string;
+  proposedSummary: string;
+  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | string;
+  status: string;
+  nextNode: string;
+  reviewerComment?: string | null;
+  updatedAt?: string;
+}
+
 export interface ApiErrorResponse {
   success?: boolean;
   message?: string;

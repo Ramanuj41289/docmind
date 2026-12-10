@@ -15,6 +15,9 @@ jobs:
   backend:
     name: Backend Build and Tests
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docmind-backend
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -25,6 +28,7 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+          cache-dependency-path: docmind-backend/pom.xml
 
       - name: Make Maven wrapper executable
         run: chmod +x mvnw
@@ -37,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend/docmind-frontend
+        working-directory: docmind-frontend
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -47,7 +51,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: frontend/docmind-frontend/package-lock.json
+          cache-dependency-path: docmind-frontend/package-lock.json
 
       - name: Install dependencies
         run: npm ci

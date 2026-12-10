@@ -277,6 +277,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
+        
+        <!-- Spring Boot OpenTelemetry Starter for distributed tracing (Micrometer OTel bridge + OTLP exporter to Grafana Cloud) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-opentelemetry</artifactId>
+		</dependency>
 
         <!-- Spring Boot Test -->
         <dependency>

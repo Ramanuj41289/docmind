@@ -112,3 +112,25 @@ management:
   metrics:
     tags:
       application: docmind-backend
+  tracing:
+    export:
+      enabled: ${OTLP_ENABLED:false}
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    resource-attributes:
+      deployment.environment: dev
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+          headers:
+            Authorization: ${OTLP_AUTH_HEADER:}
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTLP_ENABLED:false}
+        url: ${OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        step: 30s
+        headers:
+          Authorization: ${OTLP_AUTH_HEADER:}

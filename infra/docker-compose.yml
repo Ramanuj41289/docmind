@@ -1,6 +1,3 @@
-# Moved from docmind-backend/infra/docker-compose.yml
-version: "3.9"
-
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -24,7 +21,19 @@ services:
   app:
     build:
       context: ../docmind-backend
-      dockerfile: Dockerfile
+      dockerfile_inline: |
+        FROM maven:3.9-eclipse-temurin-25 AS build
+        WORKDIR /app
+        COPY pom.xml .
+        RUN mvn -q dependency:go-offline
+        COPY src ./src
+        RUN mvn -q clean package -DskipTests
+
+        FROM eclipse-temurin:25-jre
+        WORKDIR /app
+        COPY --from=build /app/target/*.jar app.jar
+        EXPOSE 8081
+        ENTRYPOINT ["java", "-jar", "app.jar"]
     container_name: docmind-backend
     depends_on:
       - postgres
@@ -41,7 +50,7 @@ services:
       REDIS_PORT: 6379
       REDIS_SSL: false
       REDIS_CACHE_ENABLED: true
-      JWT_SECRET: change-me-in-prod
+      JWT_SECRET: ${JWT_SECRET}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-replace-me}
       APP_CORS_ALLOWED_ORIGIN: ${APP_CORS_ALLOWED_ORIGIN:-http://localhost:3000}
       OTLP_ENABLED: false
@@ -68,3 +77,5 @@ services:
 
 volumes:
   pgdata:
+    external: true
+    name: docmind-backend_vtpgdata

@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 public class A2aOrchestratorService {
 
 	private final List<A2aSkillHandler> skillHandlers;
+
 	private final GuardrailService guardrailService;
 
 	public List<Map<String, Object>> getSkillDescriptors() {

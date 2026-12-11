@@ -23,7 +23,7 @@ services:
 
   app:
     build:
-      context: ./docmind-backend
+      context: ../docmind-backend
       dockerfile: Dockerfile
     container_name: docmind-backend
     depends_on:

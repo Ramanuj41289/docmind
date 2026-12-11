@@ -13,3 +13,8 @@ spring:
 
 server:
   port: 8081
+
+app:
+  ai:
+    prompt-version: rag-system-v1
+    model-version: openai:gpt-4o-mini

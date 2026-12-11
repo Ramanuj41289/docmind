@@ -1,0 +1,35 @@
+[
+  {
+    "id": "doc-grounded-answer",
+    "question": "Summarize the document's key findings in 4-6 bullet points.",
+    "documentId": null,
+    "topK": 5,
+    "requiredPhrases": ["summary", "key", "finding"],
+    "forbiddenPhrases": ["as an ai language model", "i cannot access your document"],
+    "minRelevance": 0.55,
+    "minFaithfulness": 0.55,
+    "maxHallucination": 0.45
+  },
+  {
+    "id": "cite-evidence",
+    "question": "What evidence supports the main claim? Include source file hints if available.",
+    "documentId": null,
+    "topK": 5,
+    "requiredPhrases": ["source", "evidence"],
+    "forbiddenPhrases": ["fabricated", "made up", "no source"],
+    "minRelevance": 0.50,
+    "minFaithfulness": 0.55,
+    "maxHallucination": 0.45
+  },
+  {
+    "id": "risk-focused",
+    "question": "List top risks mentioned in the document and a mitigation for each.",
+    "documentId": null,
+    "topK": 5,
+    "requiredPhrases": ["risk", "mitigation"],
+    "forbiddenPhrases": ["guess", "hypothetical with no context"],
+    "minRelevance": 0.50,
+    "minFaithfulness": 0.55,
+    "maxHallucination": 0.45
+  }
+]

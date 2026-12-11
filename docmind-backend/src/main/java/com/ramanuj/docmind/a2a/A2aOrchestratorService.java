@@ -24,18 +24,13 @@ public class A2aOrchestratorService {
 	}
 
 	public A2aTaskResponse executeTask(A2aTaskRequest request, User user) {
-		String taskId = request.taskId() != null && !request.taskId().isBlank()
-				? request.taskId()
+		String taskId = request.taskId() != null && !request.taskId().isBlank() ? request.taskId()
 				: UUID.randomUUID().toString();
 		String skill = request.skill() != null && !request.skill().isBlank()
 				? request.skill().trim().toLowerCase(Locale.ROOT)
 				: "document-qa";
-
 		String sanitizedInput = guardrailService.validateAndSanitizeInput(request.message());
-
-		A2aSkillHandler handler = skillHandlers.stream()
-				.filter(h -> h.skillId().equalsIgnoreCase(skill))
-				.findFirst()
+		A2aSkillHandler handler = skillHandlers.stream().filter(h -> h.skillId().equalsIgnoreCase(skill)).findFirst()
 				.orElseThrow(() -> new IllegalArgumentException("Unsupported A2A skill: " + skill));
 		return handler.execute(taskId, request, sanitizedInput, user);
 	}

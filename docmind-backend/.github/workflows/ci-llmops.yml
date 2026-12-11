@@ -1,0 +1,70 @@
+name: CI + LLMOps Gates
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Unit + integration tests
+        run: ./mvnw -B -ntp test
+
+  eval-gate:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    if: ${{ secrets.EVAL_BEARER_TOKEN != '' && vars.EVAL_BASE_URL != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Golden RAG eval gate
+        env:
+          EVAL_BASE_URL: ${{ vars.EVAL_BASE_URL }}
+          EVAL_BEARER_TOKEN: ${{ secrets.EVAL_BEARER_TOKEN }}
+          EVAL_JUDGE_ENABLED: ${{ vars.EVAL_JUDGE_ENABLED }}
+          EVAL_JUDGE_BASE_URL: ${{ vars.EVAL_JUDGE_BASE_URL }}
+          EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL }}
+          EVAL_JUDGE_API_KEY: ${{ secrets.EVAL_JUDGE_API_KEY }}
+          EVAL_GATE_MIN_RELEVANCE: ${{ vars.EVAL_GATE_MIN_RELEVANCE }}
+          EVAL_GATE_MIN_FAITHFULNESS: ${{ vars.EVAL_GATE_MIN_FAITHFULNESS }}
+          EVAL_GATE_MAX_HALLUCINATION: ${{ vars.EVAL_GATE_MAX_HALLUCINATION }}
+        run: ./mvnw -B -ntp -Dtest=RagEvalGateTest test
+
+      - name: Upload eval report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-eval-report
+          path: target/eval/rag-eval-report.json
+          if-no-files-found: warn
+
+  build-container:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build container image
+        run: docker build -t docmind-backend:${{ github.sha }} .

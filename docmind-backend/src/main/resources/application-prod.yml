@@ -50,6 +50,10 @@ spring:
                 enabled: false
 
 app:
+  ai:
+    prompt-version: ${APP_AI_PROMPT_VERSION:rag-system-v1}
+    model-version: ${APP_AI_MODEL_VERSION:openai:gpt-4o-mini}
+
   bootstrap-admin:
     username: ${BOOTSTRAP_ADMIN_USERNAME:}
     email: ${BOOTSTRAP_ADMIN_EMAIL:}

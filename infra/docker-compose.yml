@@ -6,9 +6,9 @@ services:
     image: pgvector/pgvector:pg16
     container_name: docmind-postgres
     environment:
-      POSTGRES_DB: docmind
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5434:5432"
     volumes:
@@ -23,7 +23,7 @@ services:
 
   app:
     build:
-      context: ..
+      context: ./docmind-backend
       dockerfile: Dockerfile
     container_name: docmind-backend
     depends_on:
@@ -33,9 +33,9 @@ services:
       SPRING_PROFILES_ACTIVE: prod,gpt
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_NAME: docmind
-      DB_USER: postgres
-      DB_PASSWORD: postgres
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_SSL_MODE: disable
       REDIS_HOST: redis
       REDIS_PORT: 6379

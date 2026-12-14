@@ -1,3 +1,5 @@
+name: docmind
+
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -20,3 +22,4 @@ services:
 
 volumes:
   vtpgdata:
+    name: docmind-backend_vtpgdata

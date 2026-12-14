@@ -40,7 +40,7 @@ flowchart LR
 
 ## Tech Stack
 
-- **Backend:** Java 25, Spring Boot `4.1.2`, Spring AI `2.1.0`, Spring Security (Stateless JWT), Spring Data JPA, Lombok, SpringDoc OpenAPI (`3.1`)
+- **Backend:** Java 25, Spring Boot `4.1.2`, Spring AI `2.1.0`, Spring Security (Stateless JWT), Spring Data JPA, Lombok, SpringDoc OpenAPI (`3.2.1`)
 - **Database & Vector Store:** PostgreSQL + `pgvector` (HNSW, `COSINE_DISTANCE`), Spring AI JDBC `SessionService`
 - **Frontend:** React, TypeScript, Vite, Zustand, Tailwind CSS, Axios, `lucide-react`, `react-markdown`
 - **Testing:** JUnit 5, Mockito, Spring MockMvc, `@DataJpaTest` + H2 (`$0.00` live AI spend)
@@ -53,7 +53,9 @@ flowchart LR
 - **Java 25** (or Maven Wrapper `.\mvnw.cmd`)
 - **Node.js & npm** (for `frontend/docmind-frontend`)
 - **PostgreSQL with `pgvector`** (configured in `src/main/resources/application-dev.yml` at `localhost:5434/docmind`)
-- **OpenAI API key** & **JWT secret** environment variables (`OPENAI_API_KEY`, `DB_PASSWORD`, `JWT_SECRET`)
+- **Environment variables:** `OPENAI_API_KEY` (OpenAI), `DB_PASSWORD` (PostgreSQL) and `JWT_SECRET` (token signing). Optional: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `OPENAI_CHAT_MODEL` (default `gpt-4o-mini`), `OPENAI_EMBEDDING_MODEL` (default `text-embedding-3-small`, 1536 dimensions in `vector_store`)
+
+PostgreSQL can be started with Docker Compose (see [Docker](#docker) below).
 
 ### 1. Run the Backend
 ```powershell
@@ -102,3 +104,32 @@ npm run build
 ## Production Profile (`prod`)
 
 Activating the `prod` profile (`SPRING_PROFILES_ACTIVE=prod`) automatically enables the `bedrock` profile group (`src/main/resources/application-bedrock.yml` + `src/main/resources/application-prod.yml`), switching chat and embeddings to AWS Bedrock (`amazon.nova-micro-v1:0` and `amazon.titan-embed-text-v2:0`, 1024 dimensions in `vector_store_bedrock`).
+
+Production environment variables:
+
+| Variable | Required | Default / Notes |
+| :--- | :--- | :--- |
+| `DB_HOST` or `DB_URL` | Yes | No default host; `DB_URL` overrides the whole JDBC URL |
+| `DB_PASSWORD`, `JWT_SECRET` | Yes | |
+| `APP_CORS_ALLOWED_ORIGIN` | Yes | Frontend origin allowed by CORS |
+| `AWS_REGION` | No | `ap-southeast-2` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | No | Falls back to the default AWS credentials chain when empty |
+| `BEDROCK_CHAT_MODEL`, `BEDROCK_EMBEDDING_MODEL` | No | `amazon.nova-micro-v1:0`, `amazon.titan-embed-text-v2:0` |
+| `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SSL_MODE` | No | `5432`, `docmind`, `postgres`, `require` |
+| `JPA_DDL_AUTO` | No | `update` |
+
+---
+
+## Docker
+
+`docker-compose.yml` defines the `docmind` Compose project (containers, network and labels show as `docmind`) and runs PostgreSQL with `pgvector` on host port `5434`, seeded by `init.sql`. Copy `.example` to `.env` and fill in `POSTGRES_USER` and `POSTGRES_PASSWORD`, then:
+
+```powershell
+docker compose up -d
+```
+
+Data is kept in the `docmind-backend_vtpgdata` volume. The `Dockerfile` builds the backend image (Java 25, runs on `:8081`):
+
+```powershell
+docker build -t docmind-backend .
+```

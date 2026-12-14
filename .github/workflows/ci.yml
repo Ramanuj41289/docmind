@@ -3,9 +3,13 @@ name: DocMind CI
 on:
   push:
     branches:
+      - dev
+      - prod
       - master
   pull_request:
     branches:
+      - dev
+      - prod
       - master
 
 permissions:

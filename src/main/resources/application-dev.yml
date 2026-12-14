@@ -42,6 +42,16 @@ spring:
                 jdbc:
                     initialize-schema: always
 
+        # MCP server over Streamable HTTP at /mcp (same as prod)
+        mcp:
+            server:
+                name: docmind-mcp-server
+                version: 1.0.0
+                type: SYNC
+                protocol: STREAMABLE
+                streamable-http:
+                    mcp-endpoint: /mcp
+
 app:
   bootstrap-admin:
     username: ${BOOTSTRAP_ADMIN_USERNAME:}
@@ -66,6 +76,18 @@ app:
 
   hitl:
     require-admin-role-update-approval: false
+
+  guardrails:
+    enabled: true
+    block-prompt-injection: true
+    redact-pii-in-input: true
+    redact-pii-in-output: true
+    min-similarity-score: 0.0
+    refuse-when-no-context-for-doc-scope: true
+    max-question-length: 4000
+
+  mcp:
+    allowed-tools: list_documents,search_documents,ask_docmind,compact_conversation
 
 jwt:
   secret: ${JWT_SECRET}

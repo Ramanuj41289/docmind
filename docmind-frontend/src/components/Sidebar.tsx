@@ -33,6 +33,7 @@ interface SidebarProps {
   onNewConversation: () => void;
   onSelectConversation: (conversation: Conversation) => void;
   onDeleteConversation: (conversation: Conversation) => void;
+  isAuthenticated?: boolean;
 }
 
 export default function Sidebar({
@@ -48,7 +49,8 @@ export default function Sidebar({
   activeConversationId = null,
   onNewConversation,
   onSelectConversation,
-  onDeleteConversation
+  onDeleteConversation,
+  isAuthenticated = true
 }: SidebarProps) {
   const [dragOver, setDragOver] = useState<boolean>(false);
 
@@ -120,21 +122,25 @@ export default function Sidebar({
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={onNewConversation}
-            className="flex items-center gap-1 rounded-md bg-blue-600/15 px-2 py-1 text-[10px] font-semibold text-blue-300 hover:bg-blue-600/25"
-            title="Start a new conversation"
-          >
-            <Plus className="h-3 w-3" />
-            New
-          </button>
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={onNewConversation}
+              className="flex items-center gap-1 rounded-md bg-blue-600/15 px-2 py-1 text-[10px] font-semibold text-blue-300 hover:bg-blue-600/25"
+              title="Start a new conversation"
+            >
+              <Plus className="h-3 w-3" />
+              New
+            </button>
+          )}
         </div>
 
         <div className="max-h-44 space-y-1 overflow-y-auto">
           {conversations.length === 0 ? (
             <p className="px-2 py-3 text-center text-[10px] text-slate-500">
-              Your conversations will appear here
+              {isAuthenticated
+                ? 'Your conversations will appear here'
+                : 'Sign in to see your conversations'}
             </p>
           ) : (
             conversations.map((conversation) => (
@@ -192,7 +198,8 @@ export default function Sidebar({
         </p>
       </div>
 
-      {/* Upload Dropzone */}
+      {/* Upload Dropzone (signed-in users only) */}
+      {isAuthenticated && (
       <div className="p-3">
         <div
           onDragOver={handleDragOver}
@@ -218,6 +225,7 @@ export default function Sidebar({
           </p>
         </div>
       </div>
+      )}
 
       {/* All Documents Selector */}
       <div className="px-3 pb-2">

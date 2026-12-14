@@ -1,0 +1,13 @@
+# Grafana data source provisioning: local Prometheus from infra/docker-compose.yml
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    # Fixed UID so provisioned dashboards can reference this data source
+    uid: prometheus
+    access: proxy
+    # Compose service name, not localhost
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false

@@ -108,3 +108,38 @@ app:
 jwt:
   secret: ${JWT_SECRET}
   expiration: 3600000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # health for Docker/load balancer checks, prometheus for the Prometheus scraper
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: docmind-backend
+  # Distributed tracing to Grafana Cloud; off unless OTLP_ENABLED=true
+  tracing:
+    export:
+      enabled: ${OTLP_ENABLED:false}
+    sampling:
+      # Sample 10% of requests in prod; raise to 1.0 while debugging
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+  opentelemetry:
+    resource-attributes:
+      deployment.environment: prod
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+          headers:
+            Authorization: ${OTLP_AUTH_HEADER:}
+  # Metrics push to Grafana Cloud; off unless OTLP_ENABLED=true
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTLP_ENABLED:false}
+        url: ${OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        step: 30s
+        headers:
+          Authorization: ${OTLP_AUTH_HEADER:}

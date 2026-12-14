@@ -10,9 +10,23 @@ spring:
     model:
       chat: openai
       embedding: openai
+    mcp:
+      server:
+        # DocMind's MCP server exposes only its own tools, not tools from the MCP servers it calls as a client
+        expose-mcp-client-tools: false
+  jpa:
+    # Close the DB session when the transaction ends, not after the HTTP response is written (applies to every profile)
+    open-in-view: false
 
 server:
   port: 8081
+
+# Swagger UI and /v3/api-docs are enabled explicitly; set both to false in a profile that must not expose them
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 
 app:
   ai:

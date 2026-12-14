@@ -1,0 +1,11 @@
+# Loaded only when the "test" profile is active (DocmindBackendApplicationTests sets spring.profiles.active=test)
+management:
+  otlp:
+    metrics:
+      export:
+        # No OpenTelemetry collector runs during tests, so don't push metrics to localhost:4318
+        enabled: false
+  tracing:
+    export:
+      # Same for traces
+      enabled: false

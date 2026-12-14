@@ -7,4 +7,4 @@ scrape_configs:
   - job_name: docmind-backend
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ["app:8081"]   # compose service name and port, not localhost# Copy from docmind-backend/infra/prometheus/prometheus.yml if needed
+      - targets: ["app:8081"]   # compose service name and port, not localhost

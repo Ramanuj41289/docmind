@@ -20,3 +20,7 @@ GROQ_API_KEY=your_groq_api_key
 OTLP_ENABLED=false
 OTLP_ENDPOINT=https://your-otlp-gateway.grafana.net/otlp
 OTLP_AUTH_HEADER=Basic your_base64_instance_id_and_token
+
+# Local Grafana login (http://localhost:3001)
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=change-me

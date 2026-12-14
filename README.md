@@ -40,8 +40,9 @@ flowchart LR
 
 ## Tech Stack
 
-- **Backend:** Java 25, Spring Boot `4.1.2`, Spring AI `2.1.0`, Spring Security (Stateless JWT), Spring Data JPA, Lombok, SpringDoc OpenAPI (`3.1`)
+- **Backend:** Java 25, Spring Boot `4.1.2`, Spring AI `2.1.0`, Spring Security (Stateless JWT), Spring Data JPA, Lombok, SpringDoc OpenAPI (`3.2.1`), Resilience4j (LLM retry & rate limiting), LangChain4j + LangGraph4j (audit & HITL workflow)
 - **Database & Vector Store:** PostgreSQL + `pgvector` (HNSW, `COSINE_DISTANCE`), Spring AI JDBC `SessionService`
+- **Caching & Observability:** Redis semantic cache, Spring Boot Actuator, Micrometer Prometheus, optional OpenTelemetry OTLP export
 - **Frontend:** React, TypeScript, Vite, Zustand, Tailwind CSS, Axios, `lucide-react`, `react-markdown`
 - **Testing:** JUnit 5, Mockito, Spring MockMvc, `@DataJpaTest` + H2 (`$0.00` live AI spend)
 
@@ -50,13 +51,27 @@ flowchart LR
 ## Local Development (`dev`)
 
 ### Prerequisites
-- **Java 25** (or Maven Wrapper `.\mvnw.cmd`)
-- **Node.js & npm** (for `frontend/docmind-frontend`)
-- **PostgreSQL with `pgvector`** (configured in `src/main/resources/application-dev.yml` at `localhost:5434/docmind`)
-- **OpenAI API key** & **JWT secret** environment variables (`OPENAI_API_KEY`, `DB_PASSWORD`, `JWT_SECRET`)
+- **Java 25** (or Maven Wrapper `docmind-backend\mvnw.cmd`)
+- **Node.js & npm** (for `docmind-frontend`)
+- **PostgreSQL with `pgvector`** (configured in `docmind-backend/src/main/resources/application-dev.yml` at `localhost:5434/docmind`)
+- **Redis** at `localhost:6379` for the semantic cache (on by default; set `REDIS_CACHE_ENABLED=false` to turn it off, or `REDIS_SSL=false` for a local Redis without TLS)
+- **Environment variables:** `OPENAI_API_KEY` (OpenAI), `DB_PASSWORD` (PostgreSQL) and `JWT_SECRET` (token signing). Optional: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `OPENAI_CHAT_MODEL` (default `gpt-4o-mini`), `OPENAI_EMBEDDING_MODEL` (default `text-embedding-3-small`, 1536 dimensions in `vector_store`)
+
+PostgreSQL and Redis can be started from `infra/docker-compose.yml` (see [Docker](#docker) below).
+
+### Alternative chat providers
+
+Besides `gpt`, the backend ships profiles that use local Ollama embeddings (`nomic-embed-text`, 768 dimensions in `vector_store_ollama`):
+
+| Profile | Chat model | Key variable |
+| :--- | :--- | :--- |
+| `dev,ollama` | `qwen2.5:3b` via Ollama (`OLLAMA_CHAT_MODEL`) | none |
+| `dev,groq` | `openai/gpt-oss-20b` (`GROQ_CHAT_MODEL`) | `GROQ_API_KEY` |
+| `dev,gemini` | `gemini-3.5-flash-lite` (`GEMINI_CHAT_MODEL`) | `GEMINI_API_KEY` |
 
 ### 1. Run the Backend
 ```powershell
+cd docmind-backend
 .\mvnw.cmd spring-boot:run
 ```
 - API & Swagger UI: `http://localhost:8081/swagger-ui.html`
@@ -65,7 +80,7 @@ flowchart LR
 
 ### 2. Run the Frontend
 ```powershell
-cd frontend\docmind-frontend
+cd docmind-frontend
 npm install
 npm run dev
 ```
@@ -92,13 +107,43 @@ npm run dev
 
 ```powershell
 # Backend unit, controller, and H2 integration tests ($0.00 live AI cost)
+cd docmind-backend
 .\mvnw.cmd -B -ntp test
 
 # Frontend production bundle
-cd frontend\docmind-frontend
+cd ..\docmind-frontend
 npm run build
 ```
 
+The RAG eval gate and LLMOps helper script are described in [docmind-backend/README.md](docmind-backend/README.md).
+
 ## Production Profile (`prod`)
 
-Activating the `prod` profile (`SPRING_PROFILES_ACTIVE=prod`) automatically enables the `bedrock` profile group (`src/main/resources/application-bedrock.yml` + `src/main/resources/application-prod.yml`), switching chat and embeddings to AWS Bedrock (`amazon.nova-micro-v1:0` and `amazon.titan-embed-text-v2:0`, 1024 dimensions in `vector_store_bedrock`).
+Activating the `prod` profile (`SPRING_PROFILES_ACTIVE=prod`) automatically enables the `bedrock` profile group (`docmind-backend/src/main/resources/application-bedrock.yml` + `application-prod.yml`), switching chat and embeddings to AWS Bedrock (`amazon.nova-micro-v1:0` and `amazon.titan-embed-text-v2:0`, 1024 dimensions in `vector_store_bedrock`).
+
+Production environment variables:
+
+| Variable | Required | Default / Notes |
+| :--- | :--- | :--- |
+| `DB_HOST` or `DB_URL` | Yes | No default host; `DB_URL` overrides the whole JDBC URL |
+| `DB_PASSWORD`, `JWT_SECRET` | Yes | |
+| `APP_CORS_ALLOWED_ORIGIN` | Yes | Frontend origin allowed by CORS |
+| `AWS_REGION` | No | `ap-southeast-2` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | No | Falls back to the default AWS credentials chain when empty |
+| `BEDROCK_CHAT_MODEL`, `BEDROCK_EMBEDDING_MODEL` | No | `amazon.nova-micro-v1:0`, `amazon.titan-embed-text-v2:0` |
+| `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SSL_MODE` | No | `5432`, `docmind`, `postgres`, `require` |
+| `JPA_DDL_AUTO` | No | `update` |
+
+---
+
+## Docker
+
+`infra/docker-compose.yml` defines the `docmind` Compose project (containers, network and labels show as `docmind`, not `infra`). It runs PostgreSQL (`pgvector`, host port `5434`), Redis, the backend (`prod,gpt` profiles on `:8081`), Prometheus (`:9090`) and Grafana (`:3001`). Copy `infra/.example` to `infra/.env` and fill in `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`, plus `JWT_SECRET` and `OPENAI_API_KEY`. The Postgres data volume is declared `external`, so create it once first:
+
+```powershell
+cd infra
+docker volume create docmind-backend_vtpgdata
+docker compose up -d --build
+```
+
+Stop the stack from the same folder with `docker compose down`.

@@ -37,8 +37,9 @@ $env:EVAL_JUDGE_API_KEY = "replace_me"
 ### Start and stop infra (PowerShell)
 
 ```powershell
-docker compose -f infra/docker-compose.yml up -d --build
-docker compose -f infra/docker-compose.yml down
+cd ..\infra
+docker compose up -d --build
+docker compose down
 ```
 
 ## Helper script

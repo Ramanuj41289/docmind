@@ -65,6 +65,7 @@ export default function App() {
 
     // Authentication store.
     const user = useAuthStore((state) => state.user);
+    const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
     const loginUser = useAuthStore((state) => state.setUser);
     const logoutUser = useAuthStore((state) => state.logout);
     const handleUnauthorized = useAuthStore(
@@ -710,6 +711,7 @@ export default function App() {
                         onNewConversation={handleNewConversation}
                         onSelectConversation={handleSelectConversation}
                         onDeleteConversation={handleDeleteConversation}
+                        isAuthenticated={isAuthenticated}
                     />
 
                     <ChatArea

@@ -26,12 +26,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-
 @SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/admin")
-@RequiredArgsConstructor
 public class AdminController {
 
 	private final AdminService adminService;
@@ -97,5 +94,10 @@ public class AdminController {
 
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<AdminStatusDto>builder().success(true)
 				.message("Admin statistics retrieved successfully").data(stats).timestamp(Instant.now()).build());
+	}
+
+
+	public AdminController(AdminService adminService) {
+		this.adminService = adminService;
 	}
 }

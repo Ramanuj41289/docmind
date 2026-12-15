@@ -33,15 +33,12 @@ import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.HitlApprovalRepository;
 
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
-
 /**
  * {@link HitlWorkflowService} powered by LangGraph4j {@link StateGraph} with
  * {@code interruptBefore("human_review")} checkpoints and PostgreSQL audit
  * persistence.
  */
 @Service
-@RequiredArgsConstructor
 public class LangGraph4jHitlService implements HitlWorkflowService {
 	private static final Logger logger = LoggerFactory.getLogger(LangGraph4jHitlService.class);
 	private static final String STATUS_PENDING = "PENDING_APPROVAL";
@@ -175,5 +172,11 @@ public class LangGraph4jHitlService implements HitlWorkflowService {
 				.actionType(entity.getActionType()).proposedSummary(entity.getProposedSummary())
 				.riskLevel(entity.getRiskLevel()).status(entity.getStatus()).nextNode(nextNode)
 				.reviewerComment(entity.getReviewerComment()).updatedAt(entity.getUpdatedAt()).build();
+	}
+
+
+	public LangGraph4jHitlService(DocumentAuditService documentAuditService, HitlApprovalRepository hitlApprovalRepository) {
+		this.documentAuditService = documentAuditService;
+		this.hitlApprovalRepository = hitlApprovalRepository;
 	}
 }

@@ -319,13 +319,6 @@
 		    <artifactId>resilience4j-spring-boot4</artifactId>
 		    <version>${resilience4j.version}</version>
 		</dependency>
-		
-		<!-- Lombok (TEMPORARY): kept only until all classes are converted to records/plain Java; remove in the Lombok-removal step -->
-		<dependency>
-		    <groupId>org.projectlombok</groupId>
-		    <artifactId>lombok</artifactId>
-		    <scope>provided</scope>
-		</dependency>
 
         <!-- Spring Boot AspectJ (AOP): proxy weaving that the Resilience4j @Retry and @RateLimiter annotations need -->
         <dependency>
@@ -410,21 +403,6 @@
 
     <build>
         <plugins>
-        
-        	<!-- Java Compiler (TEMPORARY): registers the Lombok annotation processor; remove together with the Lombok dependency -->
-			<plugin>
-			    <groupId>org.apache.maven.plugins</groupId>
-			    <artifactId>maven-compiler-plugin</artifactId>
-			    <configuration>
-			        <annotationProcessorPaths>
-			            <path>
-			                <groupId>org.projectlombok</groupId>
-			                <artifactId>lombok</artifactId>
-			                <version>${lombok.version}</version>
-			            </path>
-			        </annotationProcessorPaths>
-			    </configuration>
-			</plugin>
 
             <!-- Spring Boot Maven Plugin: builds the executable JAR used by the Docker image and runs spring-boot:run -->
             <plugin>

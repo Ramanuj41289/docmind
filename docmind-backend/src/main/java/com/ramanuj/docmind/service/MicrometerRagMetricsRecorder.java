@@ -7,14 +7,11 @@ import org.springframework.stereotype.Service;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import lombok.RequiredArgsConstructor;
-
 /**
  * Micrometer-backed {@link RagMetricsRecorder} exposing Prometheus/Grafana
  * metrics.
  */
 @Service
-@RequiredArgsConstructor
 public class MicrometerRagMetricsRecorder implements RagMetricsRecorder {
 	private final MeterRegistry meterRegistry;
 
@@ -37,5 +34,10 @@ public class MicrometerRagMetricsRecorder implements RagMetricsRecorder {
 	public void recordTokenCount(String direction, int tokens) {
 		if (tokens > 0)
 			Counter.builder("docmind.rag.tokens").tag("direction", direction).register(meterRegistry).increment(tokens);
+	}
+
+
+	public MicrometerRagMetricsRecorder(MeterRegistry meterRegistry) {
+		this.meterRegistry = meterRegistry;
 	}
 }

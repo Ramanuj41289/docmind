@@ -9,14 +9,10 @@ import org.springframework.stereotype.Service;
 
 import com.ramanuj.docmind.config.AppProperties;
 import com.ramanuj.docmind.exception.GuardrailViolationException;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class GuardrailService {
+
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GuardrailService.class);
 
 	public static final String EMPTY_DOC_CONTEXT_REFUSAL = "I could not find relevant passages in the selected document to answer that question.";
 
@@ -128,5 +124,10 @@ public class GuardrailService {
 	private AppProperties.GuardrailProperties getConfig() {
 		return appProperties != null && appProperties.getGuardrails() != null ? appProperties.getGuardrails()
 				: new AppProperties.GuardrailProperties();
+	}
+
+
+	public GuardrailService(AppProperties appProperties) {
+		this.appProperties = appProperties;
 	}
 }

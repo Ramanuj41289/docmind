@@ -9,12 +9,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import com.ramanuj.docmind.entity.User;
-
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-
-@Getter
-@RequiredArgsConstructor
 public class CustomUserDetail implements UserDetails {
 
 	private static final long serialVersionUID = 1L;
@@ -57,4 +51,13 @@ public class CustomUserDetail implements UserDetails {
     public boolean isEnabled() {
         return true;
     }
+
+
+	public CustomUserDetail(User user) {
+		this.user = user;
+	}
+
+	public User getUser() {
+		return user;
+	}
 }

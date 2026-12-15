@@ -19,10 +19,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
-
 @Component
-@RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 	private static final Logger logger = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 	private static final String REQUEST_ID_ATTR = "requestId";
@@ -59,5 +56,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		}
 
 		filterChain.doFilter(request, response);
+	}
+
+
+	public JwtAuthenticationFilter(JwtService jwtService, CustomUserDetailService userDetailService) {
+		this.jwtService = jwtService;
+		this.userDetailService = userDetailService;
 	}
 }

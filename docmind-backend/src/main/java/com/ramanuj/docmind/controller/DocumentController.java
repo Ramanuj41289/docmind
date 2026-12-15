@@ -33,12 +33,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import lombok.RequiredArgsConstructor;
-
 @SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/documents")
-@RequiredArgsConstructor
 public class DocumentController {
 	private final DocumentMetadataService documentService;
 
@@ -294,5 +291,10 @@ public class DocumentController {
 		documentService.deleteDocument(id, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<Void>builder().success(true).data(null)
 				.timestamp(Instant.now()).message("Document deleted successfully").build());
+	}
+
+
+	public DocumentController(DocumentMetadataService documentService) {
+		this.documentService = documentService;
 	}
 }

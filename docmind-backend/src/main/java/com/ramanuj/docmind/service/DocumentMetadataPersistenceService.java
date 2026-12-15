@@ -12,11 +12,7 @@ import com.ramanuj.docmind.entity.DocumentMetadata;
 import com.ramanuj.docmind.entity.DocumentStatus;
 import com.ramanuj.docmind.repository.DocumentMetadataRepository;
 import com.ramanuj.docmind.repository.UserRepository;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class DocumentMetadataPersistenceService {
 	private final DocumentMetadataRepository documentMetadataRepository;
 	private final UserRepository userRepository;
@@ -38,5 +34,11 @@ public class DocumentMetadataPersistenceService {
 			metadata.setUpdatedAt(Instant.now());
 			documentMetadataRepository.save(metadata);
 		});
+	}
+
+
+	public DocumentMetadataPersistenceService(DocumentMetadataRepository documentMetadataRepository, UserRepository userRepository) {
+		this.documentMetadataRepository = documentMetadataRepository;
+		this.userRepository = userRepository;
 	}
 }

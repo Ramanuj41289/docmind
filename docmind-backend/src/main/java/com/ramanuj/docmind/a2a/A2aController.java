@@ -15,10 +15,7 @@ import com.ramanuj.docmind.dto.ApiResponse;
 import com.ramanuj.docmind.entity.User;
 
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-
 @RestController
-@RequiredArgsConstructor
 public class A2aController {
 
 	private final A2aOrchestratorService orchestratorService;
@@ -40,5 +37,10 @@ public class A2aController {
 		A2aTaskResponse response = orchestratorService.executeTask(request, user);
 		return ResponseEntity.ok(ApiResponse.<A2aTaskResponse>builder().success(true).message("A2A task completed")
 				.data(response).timestamp(Instant.now()).build());
+	}
+
+
+	public A2aController(A2aOrchestratorService orchestratorService) {
+		this.orchestratorService = orchestratorService;
 	}
 }

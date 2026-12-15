@@ -12,11 +12,7 @@ import com.ramanuj.docmind.entity.Conversation;
 import com.ramanuj.docmind.entity.MessageType;
 import com.ramanuj.docmind.repository.ChatMessageRepository;
 import com.ramanuj.docmind.repository.ConversationRepository;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class ConversationHistoryWriter {
 
 	private final ChatMessageRepository chatMessageRepository;
@@ -56,5 +52,12 @@ public class ConversationHistoryWriter {
 		// The conversation is managed by the current JPA transaction. Hibernate
 		// automatically persists this change.
 		conversation.setUpdatedAt(now);
+	}
+
+
+	public ConversationHistoryWriter(ChatMessageRepository chatMessageRepository, ConversationRepository conversationRepository, CitationCodec citationCodec) {
+		this.chatMessageRepository = chatMessageRepository;
+		this.conversationRepository = conversationRepository;
+		this.citationCodec = citationCodec;
 	}
 }

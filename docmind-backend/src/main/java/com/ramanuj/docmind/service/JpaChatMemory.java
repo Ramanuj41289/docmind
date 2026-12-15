@@ -80,9 +80,6 @@ public class JpaChatMemory  {
 		chatMessageRepository.deleteByConversation_Id(conversationId);
 	}
 
-
-	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(JpaChatMemory.class);
-
 	public JpaChatMemory(ChatMessageRepository chatMessageRepository, ConversationRepository conversationRepository) {
 		this.chatMessageRepository = chatMessageRepository;
 		this.conversationRepository = conversationRepository;

@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -127,11 +127,11 @@ class DocumentControllerTest {
 
 		DocumentMetadataDto firstDocument = DocumentMetadataDto.builder().id(firstId).filename("first.pdf")
 				.contentType(MediaType.APPLICATION_PDF_VALUE).fileSize(100L).totalPages(5).totalChunks(10)
-				.status(DocumentStatus.INDEXED).createdAt(LocalDateTime.now()).build();
+				.status(DocumentStatus.INDEXED).createdAt(Instant.now()).build();
 
 		DocumentMetadataDto secondDocument = DocumentMetadataDto.builder().id(secondId).filename("second.pdf")
 				.contentType(MediaType.APPLICATION_PDF_VALUE).fileSize(200L).totalPages(8).totalChunks(15)
-				.status(DocumentStatus.INDEXED).createdAt(LocalDateTime.now()).build();
+				.status(DocumentStatus.INDEXED).createdAt(Instant.now()).build();
 
 		when(documentService.getAllDocuments(user)).thenReturn(List.of(firstDocument, secondDocument));
 
@@ -164,7 +164,7 @@ class DocumentControllerTest {
 
 		DocumentMetadataDto document = DocumentMetadataDto.builder().id(documentId).filename("annual-report.pdf")
 				.contentType(MediaType.APPLICATION_PDF_VALUE).fileSize(500L).totalPages(20).totalChunks(40)
-				.status(DocumentStatus.INDEXED).createdAt(LocalDateTime.now()).build();
+				.status(DocumentStatus.INDEXED).createdAt(Instant.now()).build();
 
 		when(documentService.getDocumentById(documentId, user)).thenReturn(document);
 

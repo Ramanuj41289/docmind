@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -78,7 +78,7 @@ public class DocumentIngestionService {
 			metadata.setStatus(DocumentStatus.INDEXED);
 			metadata.setTotalChunks(enrichedChunks.size());
 			metadata.setErrorMessage(null);
-			metadata.setUpdatedAt(LocalDateTime.now());
+			metadata.setUpdatedAt(Instant.now());
 			documentMetadataRepository.save(metadata);
 			logger.info("Document ingestion completed for documentId={}, userId={}, totalChunks={}", metadata.getId(), metadata.getUser().getId(), enrichedChunks.size());
 			return enrichedChunks.size();
@@ -90,7 +90,7 @@ public class DocumentIngestionService {
 			logger.error("Document ingestion failed: documentId={}, userId={}", metadata.getId(), metadata.getUser().getId(), ex);
 			metadata.setStatus(DocumentStatus.FAILED);
 			metadata.setErrorMessage("Document indexing failed");
-			metadata.setUpdatedAt(LocalDateTime.now());
+			metadata.setUpdatedAt(Instant.now());
 			documentMetadataRepository.save(metadata);
 			throw new DocumentProcessingException("Failed to index document", ex);
 		}

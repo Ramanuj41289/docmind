@@ -11,7 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -308,7 +308,7 @@ class DocumentMetadataServiceIntegrationTest {
 
 		DocumentMetadata metadata = DocumentMetadata.builder().filename(filename).contentType("application/pdf")
 				.fileSize(2048L).totalPages(2).totalChunks(3).status(DocumentStatus.INDEXED)
-				.createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now()).user(owner).build();
+				.createdAt(Instant.now()).updatedAt(Instant.now()).user(owner).build();
 
 		return entityManager.persistAndFlush(metadata);
 	}

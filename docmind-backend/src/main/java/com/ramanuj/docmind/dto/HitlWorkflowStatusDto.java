@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import lombok.AllArgsConstructor;
@@ -25,5 +25,5 @@ public class HitlWorkflowStatusDto {
 	private String status;
 	private String nextNode;
 	private String reviewerComment;
-	private LocalDateTime updatedAt;
+	private Instant updatedAt;
 }

@@ -1,6 +1,6 @@
 																																																																																																																package com.ramanuj.docmind.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -47,6 +47,6 @@ public class ChatMessage {
 	private String citationsJson;
 
 	@Column(nullable = false, updatable = false)
-	private LocalDateTime createdAt;
+	private Instant createdAt;
 
 }

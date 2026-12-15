@@ -15,7 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -62,7 +62,7 @@ class JpaChatMemoryTest {
 	@BeforeEach
 	void setUp() {
 		conversation = Conversation.builder().id(CONVERSATION_ID).title("Test conversation")
-				.createdAt(LocalDateTime.now().minusDays(1)).updatedAt(LocalDateTime.now().minusHours(1)).build();
+				.createdAt(Instant.now().minus(java.time.Duration.ofDays(1))).updatedAt(Instant.now().minus(java.time.Duration.ofHours(1))).build();
 	}
 
 	// ADD MESSAGE TESTS
@@ -105,11 +105,11 @@ class JpaChatMemoryTest {
 
 		List<Message> messages = List.of(new UserMessage("Hello, how are you?"));
 
-		LocalDateTime beforeExecution = LocalDateTime.now();
+		Instant beforeExecution = Instant.now();
 
 		jpaChatMemory.add(CONVERSATION_ID, messages);
 
-		LocalDateTime afterExecution = LocalDateTime.now();
+		Instant afterExecution = Instant.now();
 
 		verify(chatMessageRepository).save(chatMessageCaptor.capture());
 
@@ -184,7 +184,7 @@ class JpaChatMemoryTest {
 
 		when(conversationRepository.findById(CONVERSATION_ID)).thenReturn(Optional.of(conversation));
 
-		LocalDateTime previousUpdatedAt = conversation.getUpdatedAt();
+		Instant previousUpdatedAt = conversation.getUpdatedAt();
 
 		jpaChatMemory.add(CONVERSATION_ID, List.of(new UserMessage("Update conversation timestamp")));
 
@@ -232,7 +232,7 @@ class JpaChatMemoryTest {
 	@Test
 	void get_shouldRetrieveUserAssistantAndSystemMessages() {
 
-		LocalDateTime now = LocalDateTime.now();
+		Instant now = Instant.now();
 
 		List<ChatMessage> storedMessages = new ArrayList<>();
 
@@ -264,15 +264,15 @@ class JpaChatMemoryTest {
 	@Test
 	void get_shouldSortMessagesInAscendingCreatedAtOrder() {
 
-		LocalDateTime now = LocalDateTime.now();
+		Instant now = Instant.now();
 
 		List<ChatMessage> storedMessages = new ArrayList<>();
 
 		storedMessages.add(ChatMessage.builder().messageType(com.ramanuj.docmind.entity.MessageType.ASSISTANT)
-				.content("Second message").createdAt(now.plusMinutes(2)).build());
+				.content("Second message").createdAt(now.plus(java.time.Duration.ofMinutes(2))).build());
 
 		storedMessages.add(ChatMessage.builder().messageType(com.ramanuj.docmind.entity.MessageType.USER)
-				.content("First message").createdAt(now.plusMinutes(1)).build());
+				.content("First message").createdAt(now.plus(java.time.Duration.ofMinutes(1))).build());
 
 		when(chatMessageRepository.findLastNMessages(CONVERSATION_ID, 10)).thenReturn(storedMessages);
 
@@ -287,7 +287,7 @@ class JpaChatMemoryTest {
 	@Test
 	void get_shouldPlaceNullTimestampsBeforeDatedMessages() {
 
-		LocalDateTime now = LocalDateTime.now();
+		Instant now = Instant.now();
 
 		List<ChatMessage> storedMessages = new ArrayList<>();
 

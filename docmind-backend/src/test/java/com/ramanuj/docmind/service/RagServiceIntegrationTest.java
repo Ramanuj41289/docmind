@@ -9,7 +9,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -89,7 +89,7 @@ class RagServiceIntegrationTest {
 		entityManager.persistAndFlush(anotherUser);
 		documentMetadata = DocumentMetadata.builder().filename("annual-report.pdf").contentType("application/pdf")
 				.fileSize(102400L).totalPages(10).totalChunks(5).status(DocumentStatus.INDEXED)
-				.createdAt(LocalDateTime.now()).user(user).build();
+				.createdAt(Instant.now()).user(user).build();
 		entityManager.persistAndFlush(documentMetadata);
 		when(hybridSearchService.reciprocalRankFusion(anyList(), anyList(), anyInt()))
 		.thenAnswer(invocation -> invocation.getArgument(0));
@@ -215,7 +215,7 @@ class RagServiceIntegrationTest {
 	@Test
 	void askQuestionShouldReuseExistingConversation() {
 		Conversation existingConversation = Conversation.builder().id("existing-conversation")
-				.title("Existing discussion").user(user).createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now())
+				.title("Existing discussion").user(user).createdAt(Instant.now()).updatedAt(Instant.now())
 				.build();
 		entityManager.persistAndFlush(existingConversation);
 		when(vectorStore.similaritySearch(any(SearchRequest.class)))
@@ -231,8 +231,8 @@ class RagServiceIntegrationTest {
 	@Test
 	void askQuestionShouldRejectConversationOwnedByAnotherUser() {
 		Conversation anotherUsersConversation = Conversation.builder().id("another-users-conversation")
-				.title("Private discussion").user(anotherUser).createdAt(LocalDateTime.now())
-				.updatedAt(LocalDateTime.now()).build();
+				.title("Private discussion").user(anotherUser).createdAt(Instant.now())
+				.updatedAt(Instant.now()).build();
 		entityManager.persistAndFlush(anotherUsersConversation);
 		ChatRequestDto request = ChatRequestDto.builder().conversationId(anotherUsersConversation.getId())
 				.question("Access another user's conversation").build();
@@ -275,7 +275,7 @@ class RagServiceIntegrationTest {
 	@Test
 	void streamQuestionAnswerShouldReuseExistingConversation() {
 		Conversation existingConversation = Conversation.builder().id("stream-conversation")
-				.title("Streaming discussion").user(user).createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now())
+				.title("Streaming discussion").user(user).createdAt(Instant.now()).updatedAt(Instant.now())
 				.build();
 		entityManager.persistAndFlush(existingConversation);
 		when(vectorStore.similaritySearch(any(SearchRequest.class)))
@@ -291,8 +291,8 @@ class RagServiceIntegrationTest {
 	@Test
 	void streamQuestionAnswerShouldRejectConversationOwnedByAnotherUser() {
 		Conversation anotherUsersConversation = Conversation.builder().id("private-stream-conversation")
-				.title("Private conversation").user(anotherUser).createdAt(LocalDateTime.now())
-				.updatedAt(LocalDateTime.now()).build();
+				.title("Private conversation").user(anotherUser).createdAt(Instant.now())
+				.updatedAt(Instant.now()).build();
 		entityManager.persistAndFlush(anotherUsersConversation);
 		ChatRequestDto request = ChatRequestDto.builder().conversationId(anotherUsersConversation.getId())
 				.question("Access private conversation").build();

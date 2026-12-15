@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -93,12 +93,12 @@ class ChatControllerTest {
 	@Test
 	void getConversations_shouldReturnUserConversations() throws Exception {
 
-		LocalDateTime now = LocalDateTime.now();
+		Instant now = Instant.now();
 
 		ConversationDto firstConversation = new ConversationDto("conversation-1", "Spring Boot discussion",
-				now.minusDays(1), now);
+				now.minus(java.time.Duration.ofDays(1)), now);
 
-		ConversationDto secondConversation = new ConversationDto("conversation-2", "Java discussion", now.minusHours(2),
+		ConversationDto secondConversation = new ConversationDto("conversation-2", "Java discussion", now.minus(java.time.Duration.ofHours(2)),
 				now);
 
 		when(conversationService.getUserConversations(user)).thenReturn(List.of(firstConversation, secondConversation));
@@ -130,12 +130,12 @@ class ChatControllerTest {
 	@Test
 	void getConversationMessages_shouldReturnMessages() throws Exception {
 
-		LocalDateTime now = LocalDateTime.now();
+		Instant now = Instant.now();
 
 		List<ChatMessageDto> messages = List.of(
-				new ChatMessageDto(1L, MessageType.USER, "What is Spring Boot?", now.minusMinutes(2)),
+				new ChatMessageDto(1L, MessageType.USER, "What is Spring Boot?", now.minus(java.time.Duration.ofMinutes(2))),
 				new ChatMessageDto(2L, MessageType.ASSISTANT, "Spring Boot simplifies Spring application development.",
-						now.minusMinutes(1)));
+						now.minus(java.time.Duration.ofMinutes(1))));
 
 		when(conversationService.getConversationMessages("conversation-1", user)).thenReturn(messages);
 
@@ -246,7 +246,7 @@ class ChatControllerTest {
 	@Test
 	void updateConversationContext_shouldReturnUpdatedConversation() throws Exception {
 		UUID docId = UUID.randomUUID();
-		var dto = new ConversationDto("conv-1", "Title", LocalDateTime.now(), LocalDateTime.now(), docId, null, null);
+		var dto = new ConversationDto("conv-1", "Title", Instant.now(), Instant.now(), docId, null, null);
 		when(conversationService.updateConversationContext("conv-1", docId, user)).thenReturn(dto);
 		mockMvc.perform(patch("/api/v1/chat/conversations/conv-1/context").principal(authentication)
 						.contentType(MediaType.APPLICATION_JSON)
@@ -257,7 +257,7 @@ class ChatControllerTest {
 
 	@Test
 	void shareAndRevokeConversation_shouldSucceed() throws Exception {
-		var shareDto = new ShareConversationResponseDto("tok1", "/?share=tok1", LocalDateTime.now(), null, true);
+		var shareDto = new ShareConversationResponseDto("tok1", "/?share=tok1", Instant.now(), null, true);
 		when(conversationSharingService.shareConversation("conv-1", user)).thenReturn(shareDto);
 		mockMvc.perform(post("/api/v1/chat/conversations/conv-1/share").principal(authentication))
 				.andExpect(status().isOk())

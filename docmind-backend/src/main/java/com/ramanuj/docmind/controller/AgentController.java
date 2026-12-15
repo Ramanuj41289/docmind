@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.controller;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -74,6 +74,6 @@ public class AgentController {
 
 	private <T> ResponseEntity<ApiResponse<T>> ok(T data) {
 		return ResponseEntity.ok(ApiResponse.<T>builder().success(true).data(data)
-				.timestamp(LocalDateTime.now()).build());
+				.timestamp(Instant.now()).build());
 	}
 }

@@ -8,7 +8,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -123,7 +123,7 @@ class DocumentIngestionServiceIntegrationTest {
 	void ingest_shouldRejectDocumentWithoutOwner() {
 		DocumentMetadata metadata = DocumentMetadata.builder().id(UUID.randomUUID()).filename("owner-missing.pdf")
 				.contentType("application/pdf").fileSize(1024L).status(DocumentStatus.UPLOADING)
-				.createdAt(LocalDateTime.now()).build();
+				.createdAt(Instant.now()).build();
 
 		Document parsedDocument = new Document(createLongDocumentContent());
 
@@ -159,7 +159,7 @@ class DocumentIngestionServiceIntegrationTest {
 	private DocumentMetadata createDocumentMetadata(User user, String filename) {
 
 		return DocumentMetadata.builder().filename(filename).contentType("application/pdf").fileSize(2048L)
-				.status(DocumentStatus.UPLOADING).createdAt(LocalDateTime.now()).user(user).build();
+				.status(DocumentStatus.UPLOADING).createdAt(Instant.now()).user(user).build();
 	}
 
 	private String createLongDocumentContent() {

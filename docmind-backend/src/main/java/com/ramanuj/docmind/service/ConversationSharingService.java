@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,12 +41,12 @@ public class ConversationSharingService {
 		SharedConversation existing = sharedConversationRepository
 				.findByConversation_IdAndActiveTrue(conversation.getId()).orElse(null);
 		if (existing != null
-				&& (existing.getExpiresAt() == null || existing.getExpiresAt().isAfter(LocalDateTime.now()))) {
+				&& (existing.getExpiresAt() == null || existing.getExpiresAt().isAfter(Instant.now()))) {
 			return toShareResponse(existing);
 		}
 		String token = UUID.randomUUID().toString().replace("-", "");
 		SharedConversation created = SharedConversation.builder().shareToken(token).conversation(conversation)
-				.createdByUserId(user.getId()).active(true).createdAt(LocalDateTime.now()).build();
+				.createdByUserId(user.getId()).active(true).createdAt(Instant.now()).build();
 		SharedConversation saved = sharedConversationRepository.save(created);
 		return toShareResponse(saved != null ? saved : created);
 	}
@@ -68,7 +68,7 @@ public class ConversationSharingService {
 		}
 		SharedConversation shared = sharedConversationRepository.findByShareTokenAndActiveTrue(shareToken)
 				.orElseThrow(() -> new ResourceNotFoundException("Shared conversation not found"));
-		if (shared.getExpiresAt() != null && shared.getExpiresAt().isBefore(LocalDateTime.now())) {
+		if (shared.getExpiresAt() != null && shared.getExpiresAt().isBefore(Instant.now())) {
 			throw new ResourceNotFoundException("Shared conversation has expired");
 		}
 		Conversation conversation = shared.getConversation();

@@ -4,6 +4,7 @@ package com.ramanuj.docmind.dto;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.ramanuj.docmind.entity.ChunkStrategy;
 import com.ramanuj.docmind.entity.DocumentStatus;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -28,6 +29,9 @@ public class DocumentMetadataDto {
 	@Schema(description = "Number of chunks indexed in the vector store.", example = "42")
 	private Integer totalChunks;
 
+	@Schema(description = "Chunking strategy used at indexing time: STANDARD (short documents) or LONG (smaller chunks with overlap). Null for documents indexed before adaptive chunking.", example = "STANDARD")
+	private ChunkStrategy chunkStrategy;
+	
 	@Schema(description = "Document indexing status.", example = "INDEXED")
 	private DocumentStatus status;
 
@@ -134,6 +138,14 @@ public class DocumentMetadataDto {
 
 	public void setUpdatedAt(Instant updatedAt) {
 		this.updatedAt = updatedAt;
+	}
+	
+	public ChunkStrategy getChunkStrategy() {
+		return chunkStrategy;
+	}
+
+	public void setChunkStrategy(ChunkStrategy chunkStrategy) {
+		this.chunkStrategy = chunkStrategy;
 	}
 
 	public static DocumentMetadataDtoBuilder builder() {

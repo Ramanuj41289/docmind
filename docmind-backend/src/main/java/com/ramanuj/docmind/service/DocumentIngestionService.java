@@ -10,7 +10,6 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +24,10 @@ public class DocumentIngestionService {
 	private static final Logger logger = LoggerFactory.getLogger(DocumentIngestionService.class);
 	private final VectorStore vectorStore;
 	private final DocumentMetadataRepository documentMetadataRepository;
-	private final AppProperties appProperties;
+	
+	// Chooses STANDARD or LONG chunking by document length (built from app.rag settings)
+	private final DocumentChunker chunker;
+	
 	@Transactional
 	public int ingest(DocumentMetadata metadata, List<Document> parsedDocs) {
 		if (metadata == null || metadata.getId() == null) {
@@ -43,12 +45,10 @@ public class DocumentIngestionService {
 			logger.info("Starting document ingestion for documentId={}, userId={}", metadata.getId(), metadata.getUser().getId());
 			metadata.setStatus(DocumentStatus.PROCESSING);
 			metadata.setTotalPages(parsedDocs.size());
-			TokenTextSplitter splitter = TokenTextSplitter.builder()
-					.withChunkSize(appProperties.getRag().getChunkSize())
-					.withMinChunkSizeChars(appProperties.getRag().getMinChunkSizeChars())
-					.withMinChunkLengthToEmbed(appProperties.getRag().getMinChunkLengthToEmbed())
-					.withMaxNumChunks(appProperties.getRag().getMaxNumChunks()).withKeepSeparator(true).build();
-			List<Document> chunks = splitter.apply(parsedDocs);
+			DocumentChunker.ChunkingResult chunking = chunker.chunk(parsedDocs);
+			List<Document> chunks = chunking.chunks();
+			logger.info("Chunking documentId={}: totalTokens={}, strategy={}, chunkSize={}, overlap={}, chunks={}",
+					documentId, chunking.totalTokens(), chunking.strategy(), chunking.chunkSize(), chunking.overlap(), chunks.size());
 			if (chunks.isEmpty()) {
 				throw new DocumentProcessingException("Document appears to be empty or unscannable");
 			}
@@ -61,6 +61,8 @@ public class DocumentIngestionService {
 				metadataMap.put("fileName", metadata.getFilename());
 				metadataMap.put("contentType", metadata.getContentType());
 				metadataMap.put("chunkIndex", i);
+				metadataMap.put("chunkStrategy", chunking.strategy().name());
+				metadataMap.put("chunkSize", chunking.chunkSize());
 				Object pageNumber = metadataMap.get("page_number");
 				if (pageNumber == null) {
 					pageNumber = metadataMap.get("pageNumber");
@@ -73,6 +75,7 @@ public class DocumentIngestionService {
 			vectorStore.add(enrichedChunks);
 			metadata.setStatus(DocumentStatus.INDEXED);
 			metadata.setTotalChunks(enrichedChunks.size());
+			metadata.setChunkStrategy(chunking.strategy());
 			metadata.setErrorMessage(null);
 			metadata.setUpdatedAt(Instant.now());
 			documentMetadataRepository.save(metadata);
@@ -96,6 +99,6 @@ public class DocumentIngestionService {
 	public DocumentIngestionService(VectorStore vectorStore, DocumentMetadataRepository documentMetadataRepository, AppProperties appProperties) {
 		this.vectorStore = vectorStore;
 		this.documentMetadataRepository = documentMetadataRepository;
-		this.appProperties = appProperties;
+		this.chunker = new DocumentChunker(appProperties.getRag());
 	}
 }

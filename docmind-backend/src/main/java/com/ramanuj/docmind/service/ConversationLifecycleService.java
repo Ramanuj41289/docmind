@@ -9,15 +9,11 @@ import com.ramanuj.docmind.entity.Conversation;
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.ConversationRepository;
-
-import lombok.RequiredArgsConstructor;
-
 /**
  * Manages conversation creation, ownership checks, and active document scope updates
  * during RAG chat turns.
  */
 @Service
-@RequiredArgsConstructor
 public class ConversationLifecycleService {
 
 	private final ConversationRepository conversationRepository;
@@ -57,5 +53,10 @@ public class ConversationLifecycleService {
 			return "None.";
 		}
 		return conversation.getCompactedSummary();
+	}
+
+
+	public ConversationLifecycleService(ConversationRepository conversationRepository) {
+		this.conversationRepository = conversationRepository;
 	}
 }

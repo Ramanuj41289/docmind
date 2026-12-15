@@ -24,14 +24,10 @@ import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.ChatMessageRepository;
 import com.ramanuj.docmind.repository.ConversationRepository;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class SessionHistoryMigrationService {
+
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SessionHistoryMigrationService.class);
 	private static final String LEGACY_IMPORT_EVENT = "DOCMIND.LEGACY_IMPORTED";
 	private static final String LEGACY_EVENT_ID_PREFIX = "docmind-legacy-message-";
 	private static final String MIGRATION_MARKER_ID_PREFIX = "docmind-legacy-import-marker-";
@@ -117,5 +113,12 @@ public class SessionHistoryMigrationService {
 		if (user == null || user.getId() == null || user.getUsername() == null || user.getUsername().isBlank()) {
 			throw new IllegalArgumentException("Authenticated user is required");
 		}
+	}
+
+
+	public SessionHistoryMigrationService(SessionService sessionService, ChatMessageRepository chatMessageRepository, ConversationRepository conversationRepository) {
+		this.sessionService = sessionService;
+		this.chatMessageRepository = chatMessageRepository;
+		this.conversationRepository = conversationRepository;
 	}
 }

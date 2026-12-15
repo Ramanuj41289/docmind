@@ -5,18 +5,6 @@ import java.util.List;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 @Schema(
     name = "ChatResponse",
     description = "Generated answer, conversation reference, response timing, and source citations."
@@ -50,4 +38,90 @@ public class ChatResponseDto {
         description = "Optional runtime evaluation metadata for quality and observability signals."
     )
     private Map<String, Object> evalMetadata;
+
+
+	public ChatResponseDto() {}
+
+	public ChatResponseDto(String answer, String conversationId, List<CitationDto> citations, Long responseTimeMs, Map<String, Object> evalMetadata) {
+		this.answer = answer;
+		this.conversationId = conversationId;
+		this.citations = citations;
+		this.responseTimeMs = responseTimeMs;
+		this.evalMetadata = evalMetadata;
+	}
+
+	public String getAnswer() {
+		return answer;
+	}
+
+	public String getConversationId() {
+		return conversationId;
+	}
+
+	public List<CitationDto> getCitations() {
+		return citations;
+	}
+
+	public Long getResponseTimeMs() {
+		return responseTimeMs;
+	}
+
+	public Map<String, Object> getEvalMetadata() {
+		return evalMetadata;
+	}
+
+	public void setAnswer(String answer) {
+		this.answer = answer;
+	}
+
+	public void setConversationId(String conversationId) {
+		this.conversationId = conversationId;
+	}
+
+	public void setCitations(List<CitationDto> citations) {
+		this.citations = citations;
+	}
+
+	public void setResponseTimeMs(Long responseTimeMs) {
+		this.responseTimeMs = responseTimeMs;
+	}
+
+	public void setEvalMetadata(Map<String, Object> evalMetadata) {
+		this.evalMetadata = evalMetadata;
+	}
+
+	public static ChatResponseDtoBuilder builder() {
+		return new ChatResponseDtoBuilder();
+	}
+
+	public static class ChatResponseDtoBuilder {
+		private String answer;
+		private String conversationId;
+		private List<CitationDto> citations;
+		private Long responseTimeMs;
+		private Map<String, Object> evalMetadata;
+		public ChatResponseDtoBuilder answer(String answer) {
+			this.answer = answer;
+			return this;
+		}
+		public ChatResponseDtoBuilder conversationId(String conversationId) {
+			this.conversationId = conversationId;
+			return this;
+		}
+		public ChatResponseDtoBuilder citations(List<CitationDto> citations) {
+			this.citations = citations;
+			return this;
+		}
+		public ChatResponseDtoBuilder responseTimeMs(Long responseTimeMs) {
+			this.responseTimeMs = responseTimeMs;
+			return this;
+		}
+		public ChatResponseDtoBuilder evalMetadata(Map<String, Object> evalMetadata) {
+			this.evalMetadata = evalMetadata;
+			return this;
+		}
+		public ChatResponseDto build() {
+			return new ChatResponseDto(this.answer, this.conversationId, this.citations, this.responseTimeMs, this.evalMetadata);
+		}
+	}
 }

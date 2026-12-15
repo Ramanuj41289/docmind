@@ -5,17 +5,6 @@ import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 @Schema(name = "SimilaritySearchRequest", description = "Request for standalone vector similarity retrieval over indexed document chunks.")
 public class SearchRequestDto {
 
@@ -31,4 +20,76 @@ public class SearchRequestDto {
 
 	@Schema(description = "Minimum similarity threshold for retrieval. Null or non-positive values use the configured default.", minimum = "0.0", maximum = "1.0", example = "0.70")
 	private Double similaritySearch;
+
+
+	public SearchRequestDto() {}
+
+	public SearchRequestDto(String query, UUID documentId, Integer topK, Double similaritySearch) {
+		this.query = query;
+		this.documentId = documentId;
+		this.topK = topK;
+		this.similaritySearch = similaritySearch;
+	}
+
+	public String getQuery() {
+		return query;
+	}
+
+	public UUID getDocumentId() {
+		return documentId;
+	}
+
+	public Integer getTopK() {
+		return topK;
+	}
+
+	public Double getSimilaritySearch() {
+		return similaritySearch;
+	}
+
+	public void setQuery(String query) {
+		this.query = query;
+	}
+
+	public void setDocumentId(UUID documentId) {
+		this.documentId = documentId;
+	}
+
+	public void setTopK(Integer topK) {
+		this.topK = topK;
+	}
+
+	public void setSimilaritySearch(Double similaritySearch) {
+		this.similaritySearch = similaritySearch;
+	}
+
+	public static SearchRequestDtoBuilder builder() {
+		return new SearchRequestDtoBuilder();
+	}
+
+	public static class SearchRequestDtoBuilder {
+		private String query;
+		private UUID documentId;
+		private Integer topK;
+		private Double similaritySearch;
+		public SearchRequestDtoBuilder query(String query) {
+			this.query = query;
+			return this;
+		}
+		public SearchRequestDtoBuilder documentId(UUID documentId) {
+			this.documentId = documentId;
+			return this;
+		}
+		public SearchRequestDtoBuilder topK(Integer topK) {
+			this.topK = topK;
+			return this;
+		}
+		public SearchRequestDtoBuilder similaritySearch(Double similaritySearch) {
+			this.similaritySearch = similaritySearch;
+			return this;
+		}
+		public SearchRequestDto build() {
+			return new SearchRequestDto(this.query, this.documentId, this.topK, this.similaritySearch);
+		}
+	}
 }

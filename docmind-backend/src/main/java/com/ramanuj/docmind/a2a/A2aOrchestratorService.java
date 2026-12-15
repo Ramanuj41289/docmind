@@ -9,11 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.service.GuardrailService;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class A2aOrchestratorService {
 
 	private final List<A2aSkillHandler> skillHandlers;
@@ -34,5 +30,11 @@ public class A2aOrchestratorService {
 		A2aSkillHandler handler = skillHandlers.stream().filter(h -> h.skillId().equalsIgnoreCase(skill)).findFirst()
 				.orElseThrow(() -> new IllegalArgumentException("Unsupported A2A skill: " + skill));
 		return handler.execute(taskId, request, sanitizedInput, user);
+	}
+
+
+	public A2aOrchestratorService(List<A2aSkillHandler> skillHandlers, GuardrailService guardrailService) {
+		this.skillHandlers = skillHandlers;
+		this.guardrailService = guardrailService;
 	}
 }

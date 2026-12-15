@@ -1,11 +1,8 @@
 package com.ramanuj.docmind.service;
-
-import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
 @Service
-@RequiredArgsConstructor
 public class QueryRewriterService implements QueryRewriter {
 
     private final ChatClient chatClient;
@@ -26,4 +23,9 @@ public class QueryRewriterService implements QueryRewriter {
                 .content();
         return (rewritten != null && !rewritten.isBlank()) ? rewritten.trim() : question;
     }
+
+
+	public QueryRewriterService(ChatClient chatClient) {
+		this.chatClient = chatClient;
+	}
 }

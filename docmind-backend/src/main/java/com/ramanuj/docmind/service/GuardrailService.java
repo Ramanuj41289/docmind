@@ -20,6 +20,13 @@ public class GuardrailService {
 
 	public static final String EMPTY_DOC_CONTEXT_REFUSAL =
 			"I could not find relevant passages in the selected document to answer that question.";
+	
+	public static final String EMPTY_ALL_DOCS_CONTEXT_REFUSAL =
+			"I could not find relevant passages in your documents to answer that question.";
+
+	public String getEmptyContextRefusal(UUID documentId) {
+		return documentId != null ? EMPTY_DOC_CONTEXT_REFUSAL : EMPTY_ALL_DOCS_CONTEXT_REFUSAL;
+	}
 
 	private static final List<Pattern> INJECTION_PATTERNS = List.of(
 			Pattern.compile("(?i)\\bignore\\s+(all\\s+)?(previous|prior|above)\\s+instructions\\b"),
@@ -72,7 +79,7 @@ public class GuardrailService {
 
 	public boolean hasSufficientRetrievalContext(List<Document> retrieved, UUID documentId) {
 		AppProperties.GuardrailProperties cfg = getConfig();
-		if (!cfg.isEnabled() || documentId == null || !cfg.isRefuseWhenNoContextForDocScope()) {
+		if (!cfg.isEnabled() || !cfg.isRefuseWhenNoContextForDocScope()) {
 			return true;
 		}
 

@@ -120,17 +120,19 @@ public class RagService {
 						.param("compacted_summary", compactedSummary))
 				.user(sanitizedQuestion).advisors(SessionAdvisors.session(conversationId)).call().content();
 		String answer = guardrailService != null ? guardrailService.sanitizeOutput(rawAnswer) : rawAnswer;
+		boolean grounded = guardrailService == null || guardrailService.isGroundedAnswer(answer);
+		if (guardrailService != null) 
+			answer = guardrailService.enforceGroundedOutput(answer, effectiveDocumentId);
 		long responseTime = System.currentTimeMillis() - startTime;
 		logger.info("askQuestion completed for userId={}, conversationId={}, responseTime={}ms", user.getId(),
 				conversationId, responseTime);
 		if (answer != null && !answer.isBlank()) {
 			conversationHistoryWriter.saveAssistantMessage(conversationId, answer, citations);
-			if (semanticCache != null) {
+			if (semanticCache != null) 
 				semanticCache.put(user.getId(), effectiveDocumentId, sanitizedQuestion, answer);
-			}
 		}
 		Map<String, Object> evalMetadata = appProperties.getEval().isIncludeMetadata()
-				? ragContextAssembler.buildEvalMetadata(retrieved, citations, answer, responseTime)
+				? ragContextAssembler.buildEvalMetadata(retrieved, citations, answer, responseTime,grounded)
 				: null;
 		recordMetrics("blocking", modelTier, responseTime, retrieved.size(), context + sanitizedQuestion, answer);
 		return ChatResponseDto.builder().answer(answer).conversationId(conversationId).citations(citations)

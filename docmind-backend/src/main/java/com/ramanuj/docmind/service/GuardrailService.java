@@ -116,6 +116,30 @@ public class GuardrailService {
 
 		return redactSensitiveText(answer);
 	}
+	
+	private static final List<Pattern> NON_GROUNDING_PHRASES = List.of(
+			Pattern.compile("(?i)not\\s+(provided|mentioned|found|included|stated|available)\\s+in\\s+the\\s+(given\\s+|provided\\s+|selected\\s+|retrieved\\s+)?(document|context|text|passages?)"),
+			Pattern.compile("(?i)(document|context|passages?)\\s+(does|do)\\s+not\\s+(contain|provide|mention|include|state)"));
+
+	public boolean isGroundedAnswer(String answer) {
+		if (answer == null || answer.isBlank()) {
+			return false;
+		}
+		String trimmed = answer.trim();
+		if (trimmed.equals(EMPTY_DOC_CONTEXT_REFUSAL) || trimmed.equals(EMPTY_ALL_DOCS_CONTEXT_REFUSAL)) {
+			return false;
+		}
+		for (Pattern pattern : NON_GROUNDING_PHRASES) {
+			if (pattern.matcher(trimmed).find()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	public String enforceGroundedOutput(String answer, UUID documentId) {
+		return isGroundedAnswer(answer) ? answer : getEmptyContextRefusal(documentId);
+	}
 
 	private String redactSensitiveText(String text) {
 		String sanitized = API_KEY_PATTERN.matcher(text).replaceAll("[REDACTED_KEY]");

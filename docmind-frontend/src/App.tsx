@@ -358,7 +358,7 @@ export default function App() {
     };
 
     // Delete document.
-    const handleDeleteDoc = async (id: number, name: string): Promise<void> => {
+    const handleDeleteDoc = async (id: string, name: string): Promise<void> => {
         try {
             await deleteDocument(id);
 

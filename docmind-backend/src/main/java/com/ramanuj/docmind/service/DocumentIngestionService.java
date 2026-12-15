@@ -20,11 +20,7 @@ import com.ramanuj.docmind.entity.DocumentMetadata;
 import com.ramanuj.docmind.entity.DocumentStatus;
 import com.ramanuj.docmind.exception.DocumentProcessingException;
 import com.ramanuj.docmind.repository.DocumentMetadataRepository;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class DocumentIngestionService {
 	private static final Logger logger = LoggerFactory.getLogger(DocumentIngestionService.class);
 	private final VectorStore vectorStore;
@@ -94,5 +90,12 @@ public class DocumentIngestionService {
 			documentMetadataRepository.save(metadata);
 			throw new DocumentProcessingException("Failed to index document", ex);
 		}
+	}
+
+
+	public DocumentIngestionService(VectorStore vectorStore, DocumentMetadataRepository documentMetadataRepository, AppProperties appProperties) {
+		this.vectorStore = vectorStore;
+		this.documentMetadataRepository = documentMetadataRepository;
+		this.appProperties = appProperties;
 	}
 }

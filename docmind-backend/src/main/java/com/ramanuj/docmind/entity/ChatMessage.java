@@ -13,19 +13,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
 @Entity
 @Table(name = "chat_messages")
-@AllArgsConstructor
-@NoArgsConstructor
-@Setter
-@Getter
-@Builder
 public class ChatMessage {
 
 	@Id
@@ -49,4 +38,104 @@ public class ChatMessage {
 	@Column(nullable = false, updatable = false)
 	private Instant createdAt;
 
+
+
+	public ChatMessage() {}
+
+	public ChatMessage(Long id, Conversation conversation, MessageType messageType, String content, String citationsJson, Instant createdAt) {
+		this.id = id;
+		this.conversation = conversation;
+		this.messageType = messageType;
+		this.content = content;
+		this.citationsJson = citationsJson;
+		this.createdAt = createdAt;
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public Conversation getConversation() {
+		return conversation;
+	}
+
+	public MessageType getMessageType() {
+		return messageType;
+	}
+
+	public String getContent() {
+		return content;
+	}
+
+	public String getCitationsJson() {
+		return citationsJson;
+	}
+
+	public Instant getCreatedAt() {
+		return createdAt;
+	}
+
+	public void setId(Long id) {
+		this.id = id;
+	}
+
+	public void setConversation(Conversation conversation) {
+		this.conversation = conversation;
+	}
+
+	public void setMessageType(MessageType messageType) {
+		this.messageType = messageType;
+	}
+
+	public void setContent(String content) {
+		this.content = content;
+	}
+
+	public void setCitationsJson(String citationsJson) {
+		this.citationsJson = citationsJson;
+	}
+
+	public void setCreatedAt(Instant createdAt) {
+		this.createdAt = createdAt;
+	}
+
+	public static ChatMessageBuilder builder() {
+		return new ChatMessageBuilder();
+	}
+
+	public static class ChatMessageBuilder {
+		private Long id;
+		private Conversation conversation;
+		private MessageType messageType;
+		private String content;
+		private String citationsJson;
+		private Instant createdAt;
+		public ChatMessageBuilder id(Long id) {
+			this.id = id;
+			return this;
+		}
+		public ChatMessageBuilder conversation(Conversation conversation) {
+			this.conversation = conversation;
+			return this;
+		}
+		public ChatMessageBuilder messageType(MessageType messageType) {
+			this.messageType = messageType;
+			return this;
+		}
+		public ChatMessageBuilder content(String content) {
+			this.content = content;
+			return this;
+		}
+		public ChatMessageBuilder citationsJson(String citationsJson) {
+			this.citationsJson = citationsJson;
+			return this;
+		}
+		public ChatMessageBuilder createdAt(Instant createdAt) {
+			this.createdAt = createdAt;
+			return this;
+		}
+		public ChatMessage build() {
+			return new ChatMessage(this.id, this.conversation, this.messageType, this.content, this.citationsJson, this.createdAt);
+		}
+	}
 }

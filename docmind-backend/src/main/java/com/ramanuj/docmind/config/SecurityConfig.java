@@ -32,13 +32,11 @@ import com.ramanuj.docmind.entity.Role;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@RequiredArgsConstructor
 public class SecurityConfig {
 
 	private static final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
@@ -140,5 +138,12 @@ public class SecurityConfig {
 	@Bean
 	public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
 		return configuration.getAuthenticationManager();
+	}
+
+
+	public SecurityConfig(JwtAuthenticationFilter authenticationFilter, AppProperties appProperties, ObjectMapper objectMapper) {
+		this.authenticationFilter = authenticationFilter;
+		this.appProperties = appProperties;
+		this.objectMapper = objectMapper;
 	}
 }

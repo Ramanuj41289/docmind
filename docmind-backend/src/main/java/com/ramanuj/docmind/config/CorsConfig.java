@@ -3,11 +3,7 @@ package com.ramanuj.docmind.config;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-
-import lombok.RequiredArgsConstructor;
-
 @Configuration
-@RequiredArgsConstructor
 public class CorsConfig implements WebMvcConfigurer {
 
 	private final AppProperties appProperties;
@@ -27,4 +23,9 @@ public class CorsConfig implements WebMvcConfigurer {
 
 	}
 
+
+
+	public CorsConfig(AppProperties appProperties) {
+		this.appProperties = appProperties;
+	}
 }

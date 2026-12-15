@@ -11,14 +11,11 @@ import com.ramanuj.docmind.entity.User;
 
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.github.resilience4j.retry.annotation.Retry;
-import lombok.RequiredArgsConstructor;
-
 /**
  * {@link DocumentAuditService} implementation backed by LangChain4j {@link DocumentAuditAgent} 
  * and DocMind's existing retrieval & guardrail pipeline.
  */
 @Service
-@RequiredArgsConstructor
 public class LangChain4jAuditService implements DocumentAuditService {
 
 	private final DocumentRetrievalPipeline documentRetrievalPipeline;
@@ -39,5 +36,13 @@ public class LangChain4jAuditService implements DocumentAuditService {
 		}
 		String context = ragContextAssembler.buildContextString(chunks);
 		return documentAuditAgent.auditDocument(sanitizedFocus, context);
+	}
+
+
+	public LangChain4jAuditService(DocumentRetrievalPipeline documentRetrievalPipeline, RagContextAssembler ragContextAssembler, GuardrailService guardrailService, DocumentAuditAgent documentAuditAgent) {
+		this.documentRetrievalPipeline = documentRetrievalPipeline;
+		this.ragContextAssembler = ragContextAssembler;
+		this.guardrailService = guardrailService;
+		this.documentAuditAgent = documentAuditAgent;
 	}
 }

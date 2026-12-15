@@ -12,11 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class HybridSearchService implements HybridSearch {
 	private final JdbcTemplate jdbcTemplate;
 	private final ObjectMapper objectMapper = new ObjectMapper();
@@ -78,5 +74,10 @@ public class HybridSearchService implements HybridSearch {
 		} catch (Exception e) {
 			return Map.of();
 		}
+	}
+
+
+	public HybridSearchService(JdbcTemplate jdbcTemplate) {
+		this.jdbcTemplate = jdbcTemplate;
 	}
 }

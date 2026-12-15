@@ -16,14 +16,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
-
-import lombok.RequiredArgsConstructor;
-
 /**
  * Upstash Redis-backed {@link SemanticCache} with normalized query keys and TTL expiration.
  */
 @Service
-@RequiredArgsConstructor
 @ConditionalOnProperty(name = "app.cache.enabled", havingValue = "true")
 public class RedisSemanticCacheService implements SemanticCache {
 	private static final Logger logger = LoggerFactory.getLogger(RedisSemanticCacheService.class);
@@ -101,5 +97,11 @@ public class RedisSemanticCacheService implements SemanticCache {
 		} catch (Exception ex) {
 			return Integer.toHexString(input.hashCode());
 		}
+	}
+
+
+	public RedisSemanticCacheService(StringRedisTemplate redisTemplate, ObjectMapper objectMapper) {
+		this.redisTemplate = redisTemplate;
+		this.objectMapper = objectMapper;
 	}
 }

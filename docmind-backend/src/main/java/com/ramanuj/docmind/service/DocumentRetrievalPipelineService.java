@@ -17,15 +17,11 @@ import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.exception.VectorSearchException;
 import com.ramanuj.docmind.repository.DocumentMetadataRepository;
-
-import lombok.RequiredArgsConstructor;
-
 /**
  * Default {@link DocumentRetrievalPipeline} orchestrating ownership validation,
  * query rewriting, dense + sparse hybrid search, reranking, and token budgeting.
  */
 @Service
-@RequiredArgsConstructor
 public class DocumentRetrievalPipelineService implements DocumentRetrievalPipeline {
 
 	private static final Logger logger = LoggerFactory.getLogger(DocumentRetrievalPipelineService.class);
@@ -84,5 +80,16 @@ public class DocumentRetrievalPipelineService implements DocumentRetrievalPipeli
 			logger.error("Vector similarity search failed for userId={}", user.getId(), ex);
 			throw new VectorSearchException("Vector search failed", ex);
 		}
+	}
+
+
+	public DocumentRetrievalPipelineService(VectorStore vectorStore, AppProperties appProperties, DocumentMetadataRepository documentMetadataRepository, QueryRewriter queryRewriter, HybridSearch hybridSearch, DocumentReranker documentReranker, TokenBudgetManager tokenBudgetManager) {
+		this.vectorStore = vectorStore;
+		this.appProperties = appProperties;
+		this.documentMetadataRepository = documentMetadataRepository;
+		this.queryRewriter = queryRewriter;
+		this.hybridSearch = hybridSearch;
+		this.documentReranker = documentReranker;
+		this.tokenBudgetManager = tokenBudgetManager;
 	}
 }

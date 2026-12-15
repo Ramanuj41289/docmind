@@ -42,13 +42,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
 
 @SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/chat")
-@RequiredArgsConstructor
 public class ChatController {
 
 	private final RagService ragService;
@@ -215,5 +213,13 @@ public class ChatController {
 		conversationService.deleteConversation(conversationId, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<Void>builder().success(true)
 				.message("Conversation deleted successfully").data(null).timestamp(Instant.now()).build());
+	}
+
+
+	public ChatController(RagService ragService, ConversationService conversationService, ConversationCompactionService conversationCompactionService, ConversationSharingService conversationSharingService) {
+		this.ragService = ragService;
+		this.conversationService = conversationService;
+		this.conversationCompactionService = conversationCompactionService;
+		this.conversationSharingService = conversationSharingService;
 	}
 }

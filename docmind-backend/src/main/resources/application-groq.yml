@@ -19,3 +19,6 @@ spring:
       pgvector:
         dimensions: 768
         table-name: vector_store_ollama
+app:
+  guardrails:
+    min-similarity-score: 0.5

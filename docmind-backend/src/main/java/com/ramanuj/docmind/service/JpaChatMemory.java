@@ -1,7 +1,7 @@
 
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -57,10 +57,10 @@ public class JpaChatMemory  {
 			}
 
 			chatMessageRepository.save(ChatMessage.builder().conversation(conversation).messageType(type)
-					.content(message.getText()).createdAt(LocalDateTime.now()).build());
+					.content(message.getText()).createdAt(Instant.now()).build());
 		}
 
-		conversation.setUpdatedAt(LocalDateTime.now());
+		conversation.setUpdatedAt(Instant.now());
 	}
 
 	@Transactional(readOnly = true)

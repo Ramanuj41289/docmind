@@ -4,7 +4,7 @@ package com.ramanuj.docmind.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -79,11 +79,11 @@ class ConversationServiceIntegrationTest {
 	void getUserConversationsShouldReturnOnlyCurrentUsersConversations() {
 
 		Conversation first = createConversation("conversation-1", "First conversation", user,
-				LocalDateTime.now().minusMinutes(10));
+				Instant.now().minus(java.time.Duration.ofMinutes(10)));
 
-		Conversation second = createConversation("conversation-2", "Second conversation", user, LocalDateTime.now());
+		Conversation second = createConversation("conversation-2", "Second conversation", user, Instant.now());
 
-		createConversation("conversation-3", "Another user's conversation", anotherUser, LocalDateTime.now());
+		createConversation("conversation-3", "Another user's conversation", anotherUser, Instant.now());
 
 		List<ConversationDto> result = conversationService.getUserConversations(user);
 
@@ -107,15 +107,15 @@ class ConversationServiceIntegrationTest {
 	void getConversationMessagesShouldReturnMessagesInChronologicalOrder() {
 
 		Conversation conversation = createConversation("message-conversation", "Message test", user,
-				LocalDateTime.now());
+				Instant.now());
 
-		LocalDateTime now = LocalDateTime.now();
+		Instant now = Instant.now();
 
-		createMessage(conversation, MessageType.ASSISTANT, "Second message", now.plusMinutes(2));
+		createMessage(conversation, MessageType.ASSISTANT, "Second message", now.plus(java.time.Duration.ofMinutes(2)));
 
 		createMessage(conversation, MessageType.USER, "First message", now);
 
-		createMessage(conversation, MessageType.USER, "Third message", now.plusMinutes(4));
+		createMessage(conversation, MessageType.USER, "Third message", now.plus(java.time.Duration.ofMinutes(4)));
 
 		entityManager.flush();
 		entityManager.clear();
@@ -138,7 +138,7 @@ class ConversationServiceIntegrationTest {
 	void getConversationMessagesShouldReturnEmptyListWhenNoMessagesExist() {
 
 		Conversation conversation = createConversation("empty-conversation", "Empty conversation", user,
-				LocalDateTime.now());
+				Instant.now());
 
 		List<ChatMessageDto> result = conversationService.getConversationMessages(conversation.getId(), user);
 
@@ -149,7 +149,7 @@ class ConversationServiceIntegrationTest {
 	void getConversationMessagesShouldRejectAnotherUsersConversation() {
 
 		Conversation conversation = createConversation("private-conversation", "Private conversation", anotherUser,
-				LocalDateTime.now());
+				Instant.now());
 
 		assertThatThrownBy(() -> conversationService.getConversationMessages(conversation.getId(), user))
 				.isInstanceOf(ResourceNotFoundException.class).hasMessage("Conversation not found");
@@ -166,11 +166,11 @@ class ConversationServiceIntegrationTest {
 	void deleteConversationShouldDeleteConversationAndItsMessages() {
 
 		Conversation conversation = createConversation("delete-conversation", "Conversation to delete", user,
-				LocalDateTime.now());
+				Instant.now());
 
-		createMessage(conversation, MessageType.USER, "Question", LocalDateTime.now());
+		createMessage(conversation, MessageType.USER, "Question", Instant.now());
 
-		createMessage(conversation, MessageType.ASSISTANT, "Answer", LocalDateTime.now().plusMinutes(1));
+		createMessage(conversation, MessageType.ASSISTANT, "Answer", Instant.now().plus(java.time.Duration.ofMinutes(1)));
 
 		entityManager.flush();
 
@@ -196,7 +196,7 @@ class ConversationServiceIntegrationTest {
 	void deleteConversationShouldRejectAnotherUsersConversation() {
 
 		Conversation conversation = createConversation("protected-conversation", "Protected conversation", anotherUser,
-				LocalDateTime.now());
+				Instant.now());
 
 		assertThatThrownBy(() -> conversationService.deleteConversation(conversation.getId(), user))
 				.isInstanceOf(ResourceNotFoundException.class).hasMessage("Conversation not found");
@@ -233,7 +233,7 @@ class ConversationServiceIntegrationTest {
 				.isInstanceOf(IllegalArgumentException.class).hasMessage("Authenticated user is required");
 	}
 
-	private Conversation createConversation(String id, String title, User owner, LocalDateTime updatedAt) {
+	private Conversation createConversation(String id, String title, User owner, Instant updatedAt) {
 
 		Conversation conversation = Conversation.builder().id(id).title(title).user(owner).createdAt(updatedAt)
 				.updatedAt(updatedAt).build();
@@ -242,7 +242,7 @@ class ConversationServiceIntegrationTest {
 	}
 
 	private void createMessage(Conversation conversation, MessageType messageType, String content,
-			LocalDateTime createdAt) {
+			Instant createdAt) {
 
 		ChatMessage message = ChatMessage.builder().conversation(conversation).messageType(messageType).content(content)
 				.createdAt(createdAt).build();

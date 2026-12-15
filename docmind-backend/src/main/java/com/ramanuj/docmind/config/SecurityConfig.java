@@ -2,7 +2,7 @@
 package com.ramanuj.docmind.config;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -95,7 +95,7 @@ public class SecurityConfig {
 		response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 		response.setCharacterEncoding("UTF-8");
 		ApiResponse<Void> body = ApiResponse.<Void>builder().success(false).message(message).data(null)
-				.timestamp(LocalDateTime.now()).build();
+				.timestamp(Instant.now()).build();
 		response.getWriter().write(objectMapper.writeValueAsString(body));
 		response.getWriter().flush();
 	}

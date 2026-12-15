@@ -1,7 +1,7 @@
 
 package com.ramanuj.docmind.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -28,5 +28,5 @@ public class ApiResponse<T> {
 	private T data;
 
 	@Schema(description = "Date and time when the response was generated.", example = "2026-11-26T01:30:00")
-	private LocalDateTime timestamp;
+	private Instant timestamp;
 }

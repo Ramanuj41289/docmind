@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.controller;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -75,7 +75,7 @@ public class ChatController {
 		logger.info("askQuestion completed for userId={}, conversationId={}", SecurityUtils.requireUser(authentication).getId(),
 				request.getConversationId());
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<ChatResponseDto>builder().success(true)
-				.data(result).timestamp(LocalDateTime.now()).build());
+				.data(result).timestamp(Instant.now()).build());
 	}
 	
 	@Operation(summary = "Ask a structured question", description = "Returns a typed JSON answer with confidence score, key points, and source files.")
@@ -84,7 +84,7 @@ public class ChatController {
 			@Valid @RequestBody ChatRequestDto request, Authentication authentication) {
 		StructuredAnswerDto result = ragService.askStructuredQuestion(request, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<StructuredAnswerDto>builder()
-				.success(true).data(result).timestamp(LocalDateTime.now()).build());
+				.success(true).data(result).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Stream an answer", description = "Streams the document assistant's answer as server-sent events. The conversation ID is returned in the X-Conversation-Id response header.")
@@ -121,7 +121,7 @@ public class ChatController {
 			@Valid @RequestBody SearchRequestDto request, Authentication authentication) {
 		SearchResultDto result = ragService.searchSimilarChunks(request, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<SearchResultDto>builder().success(true)
-				.data(result).timestamp(LocalDateTime.now()).build());
+				.data(result).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Get conversations", description = "Retrieves conversations belonging to the authenticated user.")
@@ -134,7 +134,7 @@ public class ChatController {
 			Authentication authentication) {
 		List<ConversationDto> conversations = conversationService.getUserConversations(SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<List<ConversationDto>>builder().success(true)
-				.message("Conversations retrieved successfully").data(conversations).timestamp(LocalDateTime.now())
+				.message("Conversations retrieved successfully").data(conversations).timestamp(Instant.now())
 				.build());
 	}
 
@@ -151,7 +151,7 @@ public class ChatController {
 		List<ChatMessageDto> messages = conversationService.getConversationMessages(conversationId,
 				SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<List<ChatMessageDto>>builder().success(true)
-				.message("Conversation messages retrieved successfully").data(messages).timestamp(LocalDateTime.now())
+				.message("Conversation messages retrieved successfully").data(messages).timestamp(Instant.now())
 				.build());
 	}
 
@@ -164,7 +164,7 @@ public class ChatController {
 				SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<CompactConversationResponseDto>builder()
 				.success(true).message("Conversation compacted successfully").data(result)
-				.timestamp(LocalDateTime.now()).build());
+				.timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Update conversation context", description = "Switches or clears the active document scope for a conversation.")
@@ -176,7 +176,7 @@ public class ChatController {
 		ConversationDto updated = conversationService.updateConversationContext(conversationId, documentId,
 				SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<ConversationDto>builder().success(true)
-				.message("Conversation context updated successfully").data(updated).timestamp(LocalDateTime.now())
+				.message("Conversation context updated successfully").data(updated).timestamp(Instant.now())
 				.build());
 	}
 
@@ -189,7 +189,7 @@ public class ChatController {
 				SecurityUtils.requireUser(authentication));
 		return ResponseEntity
 				.ok(com.ramanuj.docmind.dto.ApiResponse.<ShareConversationResponseDto>builder().success(true)
-						.message("Share link created successfully").data(share).timestamp(LocalDateTime.now()).build());
+						.message("Share link created successfully").data(share).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Revoke conversation share link", description = "Revokes the active read-only share link for a conversation.")
@@ -199,7 +199,7 @@ public class ChatController {
 			Authentication authentication) {
 		conversationSharingService.revokeShare(conversationId, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<Void>builder().success(true)
-				.message("Share link revoked successfully").data(null).timestamp(LocalDateTime.now()).build());
+				.message("Share link revoked successfully").data(null).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Delete conversation", description = "Deletes a conversation belonging to the authenticated user.")
@@ -214,6 +214,6 @@ public class ChatController {
 			Authentication authentication) {
 		conversationService.deleteConversation(conversationId, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<Void>builder().success(true)
-				.message("Conversation deleted successfully").data(null).timestamp(LocalDateTime.now()).build());
+				.message("Conversation deleted successfully").data(null).timestamp(Instant.now()).build());
 	}
 }

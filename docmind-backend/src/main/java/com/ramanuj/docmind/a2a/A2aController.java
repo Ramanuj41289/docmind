@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.a2a;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
@@ -39,6 +39,6 @@ public class A2aController {
 		User user = SecurityUtils.requireUser(authentication);
 		A2aTaskResponse response = orchestratorService.executeTask(request, user);
 		return ResponseEntity.ok(ApiResponse.<A2aTaskResponse>builder().success(true).message("A2A task completed")
-				.data(response).timestamp(LocalDateTime.now()).build());
+				.data(response).timestamp(Instant.now()).build());
 	}
 }

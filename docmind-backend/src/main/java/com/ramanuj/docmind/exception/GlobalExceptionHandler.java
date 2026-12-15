@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
 import com.ramanuj.docmind.dto.ApiResponse;
 
 @RestControllerAdvice
@@ -97,5 +100,17 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiResponse<Void>> handleConflictException(ConflictException ex) {
 		return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.<Void>builder().success(false)
 				.message(ex.getMessage()).data(null).timestamp(LocalDateTime.now()).build());
+	}
+	
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<ApiResponse<Void>> handleUnreadableMessage(HttpMessageNotReadableException ex) {
+		logger.warn("Unreadable request payload: {}", ex.getMessage());
+		return build(HttpStatus.BAD_REQUEST, "Invalid request payload or malformed UUID");
+	}
+
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+		logger.warn("Invalid parameter '{}': {}", ex.getName(), ex.getMessage());
+		return build(HttpStatus.BAD_REQUEST, "Invalid parameter '" + ex.getName() + "'");
 	}
 }

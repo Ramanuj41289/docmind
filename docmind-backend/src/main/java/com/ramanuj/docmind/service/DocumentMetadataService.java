@@ -21,11 +21,7 @@ import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.exception.DocumentProcessingException;
 import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.DocumentMetadataRepository;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class DocumentMetadataService {
 	private static final Logger logger = LoggerFactory.getLogger(DocumentMetadataService.class);
 	private final DocumentMetadataRepository documentMetadataRepository;
@@ -127,5 +123,15 @@ public class DocumentMetadataService {
 		if (user == null || user.getId() == null) {
 			throw new IllegalArgumentException("Authenticated user is required");
 		}
+	}
+
+
+	public DocumentMetadataService(DocumentMetadataRepository documentMetadataRepository, VectorStoreCleanup vectorStoreCleanup, DocumentParserService parserService, DocumentIngestionService ingestionService, DocumentMetadataPersistenceService persistenceService, ModelMapper modelMapper) {
+		this.documentMetadataRepository = documentMetadataRepository;
+		this.vectorStoreCleanup = vectorStoreCleanup;
+		this.parserService = parserService;
+		this.ingestionService = ingestionService;
+		this.persistenceService = persistenceService;
+		this.modelMapper = modelMapper;
 	}
 }

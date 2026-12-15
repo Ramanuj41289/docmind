@@ -19,15 +19,11 @@ import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.ChatMessageRepository;
 import com.ramanuj.docmind.repository.ConversationRepository;
 import com.ramanuj.docmind.repository.DocumentMetadataRepository;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
 @Service
-@RequiredArgsConstructor
-@Slf4j
 @Transactional(readOnly = true)
 public class ConversationService {
+
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ConversationService.class);
 
 	private final ConversationRepository conversationRepository;
 	private final ChatMessageRepository chatMessageRepository;
@@ -134,5 +130,15 @@ public class ConversationService {
 		if (user == null || user.getId() == null) {
 			throw new IllegalArgumentException("Authenticated user is required");
 		}
+	}
+
+
+	public ConversationService(ConversationRepository conversationRepository, ChatMessageRepository chatMessageRepository, SessionService sessionService, DocumentMetadataRepository documentMetadataRepository, ConversationSharingService conversationSharingService, CitationCodec citationCodec) {
+		this.conversationRepository = conversationRepository;
+		this.chatMessageRepository = chatMessageRepository;
+		this.sessionService = sessionService;
+		this.documentMetadataRepository = documentMetadataRepository;
+		this.conversationSharingService = conversationSharingService;
+		this.citationCodec = citationCodec;
 	}
 }

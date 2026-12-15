@@ -8,11 +8,7 @@ import com.ramanuj.docmind.dto.SearchRequestDto;
 import com.ramanuj.docmind.dto.SearchResultDto;
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.service.RagService;
-
-import lombok.RequiredArgsConstructor;
-
 @Component
-@RequiredArgsConstructor
 public class SemanticSearchSkillHandler implements A2aSkillHandler {
 
 	private final RagService ragService;
@@ -35,5 +31,10 @@ public class SemanticSearchSkillHandler implements A2aSkillHandler {
 		return new A2aTaskResponse(taskId, "COMPLETED", skillId(), AGENT_NAME,
 				"Found " + search.getTotalMatches() + " matching chunk(s).", request.conversationId(),
 				search.getMatches(), Map.of("totalMatches", search.getTotalMatches()));
+	}
+
+
+	public SemanticSearchSkillHandler(RagService ragService) {
+		this.ragService = ragService;
 	}
 }

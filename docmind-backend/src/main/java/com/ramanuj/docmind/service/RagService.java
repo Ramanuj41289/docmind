@@ -23,11 +23,9 @@ import com.ramanuj.docmind.entity.User;
 
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.github.resilience4j.retry.annotation.Retry;
-import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
 
 @Service
-@RequiredArgsConstructor
 public class RagService {
 
 	private static final Logger logger = LoggerFactory.getLogger(RagService.class);
@@ -286,5 +284,21 @@ public class RagService {
 
 	private String resolveModelTier(String question, int retrievedChunkCount) {
 		return modelRouter != null ? modelRouter.selectModelTier(question, retrievedChunkCount) : "default";
+	}
+
+
+	public RagService(DocumentRetrievalPipeline documentRetrievalPipeline, AppProperties appProperties, ChatClient chatClient, ConversationLifecycleService conversationLifecycleService, SessionHistoryMigrationService sessionHistoryMigrationService, ConversationHistoryWriter conversationHistoryWriter, GuardrailService guardrailService, ModelRouter modelRouter, RagContextAssembler ragContextAssembler, RagMetricsRecorder ragMetricsRecorder, TokenBudgetManager tokenBudgetManager, SemanticCache semanticCache) {
+		this.documentRetrievalPipeline = documentRetrievalPipeline;
+		this.appProperties = appProperties;
+		this.chatClient = chatClient;
+		this.conversationLifecycleService = conversationLifecycleService;
+		this.sessionHistoryMigrationService = sessionHistoryMigrationService;
+		this.conversationHistoryWriter = conversationHistoryWriter;
+		this.guardrailService = guardrailService;
+		this.modelRouter = modelRouter;
+		this.ragContextAssembler = ragContextAssembler;
+		this.ragMetricsRecorder = ragMetricsRecorder;
+		this.tokenBudgetManager = tokenBudgetManager;
+		this.semanticCache = semanticCache;
 	}
 }

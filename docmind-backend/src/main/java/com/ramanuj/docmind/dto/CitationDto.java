@@ -5,17 +5,6 @@ import java.util.Map;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Getter
-@Setter
-@AllArgsConstructor
-@NoArgsConstructor
-@Builder
 @Schema(name = "Citation", description = "A retrieved source chunk and its document, page, similarity, and metadata details.")
 public class CitationDto {
 
@@ -39,4 +28,118 @@ public class CitationDto {
 
 	@Schema(description = "Additional source metadata stored with the indexed vector chunk.")
 	private Map<String, Object> metaData;
+
+
+	public CitationDto() {}
+
+	public CitationDto(UUID documentId, String fileName, Integer chunkIndex, Integer pageNumber, String snippet, Double similarityScore, Map<String, Object> metaData) {
+		this.documentId = documentId;
+		this.fileName = fileName;
+		this.chunkIndex = chunkIndex;
+		this.pageNumber = pageNumber;
+		this.snippet = snippet;
+		this.similarityScore = similarityScore;
+		this.metaData = metaData;
+	}
+
+	public UUID getDocumentId() {
+		return documentId;
+	}
+
+	public String getFileName() {
+		return fileName;
+	}
+
+	public Integer getChunkIndex() {
+		return chunkIndex;
+	}
+
+	public Integer getPageNumber() {
+		return pageNumber;
+	}
+
+	public String getSnippet() {
+		return snippet;
+	}
+
+	public Double getSimilarityScore() {
+		return similarityScore;
+	}
+
+	public Map<String, Object> getMetaData() {
+		return metaData;
+	}
+
+	public void setDocumentId(UUID documentId) {
+		this.documentId = documentId;
+	}
+
+	public void setFileName(String fileName) {
+		this.fileName = fileName;
+	}
+
+	public void setChunkIndex(Integer chunkIndex) {
+		this.chunkIndex = chunkIndex;
+	}
+
+	public void setPageNumber(Integer pageNumber) {
+		this.pageNumber = pageNumber;
+	}
+
+	public void setSnippet(String snippet) {
+		this.snippet = snippet;
+	}
+
+	public void setSimilarityScore(Double similarityScore) {
+		this.similarityScore = similarityScore;
+	}
+
+	public void setMetaData(Map<String, Object> metaData) {
+		this.metaData = metaData;
+	}
+
+	public static CitationDtoBuilder builder() {
+		return new CitationDtoBuilder();
+	}
+
+	public static class CitationDtoBuilder {
+		private UUID documentId;
+		private String fileName;
+		private Integer chunkIndex;
+		private Integer pageNumber;
+		private String snippet;
+		private Double similarityScore;
+		private Map<String, Object> metaData;
+		public CitationDtoBuilder documentId(UUID documentId) {
+			this.documentId = documentId;
+			return this;
+		}
+		public CitationDtoBuilder fileName(String fileName) {
+			this.fileName = fileName;
+			return this;
+		}
+		public CitationDtoBuilder chunkIndex(Integer chunkIndex) {
+			this.chunkIndex = chunkIndex;
+			return this;
+		}
+		public CitationDtoBuilder pageNumber(Integer pageNumber) {
+			this.pageNumber = pageNumber;
+			return this;
+		}
+		public CitationDtoBuilder snippet(String snippet) {
+			this.snippet = snippet;
+			return this;
+		}
+		public CitationDtoBuilder similarityScore(Double similarityScore) {
+			this.similarityScore = similarityScore;
+			return this;
+		}
+		public CitationDtoBuilder metaData(Map<String, Object> metaData) {
+			this.metaData = metaData;
+			return this;
+		}
+		public CitationDto build() {
+			return new CitationDto(this.documentId, this.fileName, this.chunkIndex, this.pageNumber, this.snippet, this.similarityScore, this.metaData);
+		}
+	}
 }

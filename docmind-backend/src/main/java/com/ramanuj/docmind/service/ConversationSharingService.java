@@ -17,14 +17,10 @@ import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.ChatMessageRepository;
 import com.ramanuj.docmind.repository.ConversationRepository;
 import com.ramanuj.docmind.repository.SharedConversationRepository;
-
-import lombok.RequiredArgsConstructor;
-
 /**
  * Manages public share links and read-only shared conversation views.
  */
 @Service
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ConversationSharingService {
 
@@ -101,5 +97,13 @@ public class ConversationSharingService {
 		if (conversationId == null || conversationId.isBlank()) {
 			throw new IllegalArgumentException("Conversation ID is required");
 		}
+	}
+
+
+	public ConversationSharingService(ConversationRepository conversationRepository, SharedConversationRepository sharedConversationRepository, ChatMessageRepository chatMessageRepository, CitationCodec citationCodec) {
+		this.conversationRepository = conversationRepository;
+		this.sharedConversationRepository = sharedConversationRepository;
+		this.chatMessageRepository = chatMessageRepository;
+		this.citationCodec = citationCodec;
 	}
 }

@@ -9,11 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.repository.UserRepository;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class CustomUserDetailService implements UserDetailsService {
 
 
@@ -31,4 +27,9 @@ public class CustomUserDetailService implements UserDetailsService {
 
 
     }
+
+
+	public CustomUserDetailService(UserRepository userRepository) {
+		this.userRepository = userRepository;
+	}
 }

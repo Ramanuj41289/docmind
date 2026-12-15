@@ -9,11 +9,7 @@ import com.ramanuj.docmind.dto.ChatRequestDto;
 import com.ramanuj.docmind.dto.ChatResponseDto;
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.service.RagService;
-
-import lombok.RequiredArgsConstructor;
-
 @Component
-@RequiredArgsConstructor
 public class DocumentQaSkillHandler implements A2aSkillHandler {
 
 	private final RagService ragService;
@@ -36,5 +32,10 @@ public class DocumentQaSkillHandler implements A2aSkillHandler {
 		return new A2aTaskResponse(taskId, "COMPLETED", skillId(), AGENT_NAME, chat.getAnswer(),
 				chat.getConversationId(), chat.getCitations() != null ? chat.getCitations() : List.of(),
 				chat.getEvalMetadata() != null ? chat.getEvalMetadata() : Map.of());
+	}
+
+
+	public DocumentQaSkillHandler(RagService ragService) {
+		this.ragService = ragService;
 	}
 }

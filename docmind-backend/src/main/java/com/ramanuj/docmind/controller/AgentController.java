@@ -26,14 +26,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-
 /**
  * Exposes agentic document audit and stateful LangGraph4j HITL workflow endpoints.
  */
 @RestController
 @RequestMapping("/api/v1/agent")
-@RequiredArgsConstructor
 @SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Agent", description = "LangChain4j & LangGraph4j agentic workflows")
 public class AgentController {
@@ -75,5 +72,11 @@ public class AgentController {
 	private <T> ResponseEntity<ApiResponse<T>> ok(T data) {
 		return ResponseEntity.ok(ApiResponse.<T>builder().success(true).data(data)
 				.timestamp(Instant.now()).build());
+	}
+
+
+	public AgentController(DocumentAuditService documentAuditService, HitlWorkflowService hitlWorkflowService) {
+		this.documentAuditService = documentAuditService;
+		this.hitlWorkflowService = hitlWorkflowService;
 	}
 }

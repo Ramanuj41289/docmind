@@ -9,17 +9,6 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
 @Schema(name = "ChatRequest", description = "Request for conversational RAG. Controls question answering and retrieval, not document indexing.")
 public class ChatRequestDto {
 
@@ -42,4 +31,90 @@ public class ChatRequestDto {
 
 	@Schema(description = "Existing conversation identifier. If omitted, a new conversation is created.", example = "conv-7f42d1")
 	private String conversationId;
+
+
+	public ChatRequestDto() {}
+
+	public ChatRequestDto(String question, UUID documentId, Integer topK, Double minSimilarity, String conversationId) {
+		this.question = question;
+		this.documentId = documentId;
+		this.topK = topK;
+		this.minSimilarity = minSimilarity;
+		this.conversationId = conversationId;
+	}
+
+	public String getQuestion() {
+		return question;
+	}
+
+	public UUID getDocumentId() {
+		return documentId;
+	}
+
+	public Integer getTopK() {
+		return topK;
+	}
+
+	public Double getMinSimilarity() {
+		return minSimilarity;
+	}
+
+	public String getConversationId() {
+		return conversationId;
+	}
+
+	public void setQuestion(String question) {
+		this.question = question;
+	}
+
+	public void setDocumentId(UUID documentId) {
+		this.documentId = documentId;
+	}
+
+	public void setTopK(Integer topK) {
+		this.topK = topK;
+	}
+
+	public void setMinSimilarity(Double minSimilarity) {
+		this.minSimilarity = minSimilarity;
+	}
+
+	public void setConversationId(String conversationId) {
+		this.conversationId = conversationId;
+	}
+
+	public static ChatRequestDtoBuilder builder() {
+		return new ChatRequestDtoBuilder();
+	}
+
+	public static class ChatRequestDtoBuilder {
+		private String question;
+		private UUID documentId;
+		private Integer topK;
+		private Double minSimilarity;
+		private String conversationId;
+		public ChatRequestDtoBuilder question(String question) {
+			this.question = question;
+			return this;
+		}
+		public ChatRequestDtoBuilder documentId(UUID documentId) {
+			this.documentId = documentId;
+			return this;
+		}
+		public ChatRequestDtoBuilder topK(Integer topK) {
+			this.topK = topK;
+			return this;
+		}
+		public ChatRequestDtoBuilder minSimilarity(Double minSimilarity) {
+			this.minSimilarity = minSimilarity;
+			return this;
+		}
+		public ChatRequestDtoBuilder conversationId(String conversationId) {
+			this.conversationId = conversationId;
+			return this;
+		}
+		public ChatRequestDto build() {
+			return new ChatRequestDto(this.question, this.documentId, this.topK, this.minSimilarity, this.conversationId);
+		}
+	}
 }

@@ -19,7 +19,15 @@ public class AppProperties {
 		private int minChunkSizeChars = 350; 
 		private int minChunkLengthToEmbed = 5;
 		private int maxNumChunks = 10000;
-		//private int chunkOverlap = 100;
+		
+		// Documents above this token count use the LONG chunking strategy (~10 pages of text)
+		private int longDocumentThresholdTokens = 8000;
+		
+		// Chunk size (tokens) for LONG documents: smaller chunks = fewer tokens sent per question
+		private int longChunkSize = 350;
+		
+		// Tokens repeated from the previous chunk (same page only) so ideas split at a boundary are not lost
+		private int longChunkOverlap = 80;
 		private int topK = 5;
 		private Double similarityThreshold = 0.0;
 	
@@ -81,6 +89,30 @@ public class AppProperties {
 
 	public void setSimilarityThreshold(Double similarityThreshold) {
 		this.similarityThreshold = similarityThreshold;
+	}
+	
+	public int getLongDocumentThresholdTokens() {
+		return longDocumentThresholdTokens;
+	}
+
+	public void setLongDocumentThresholdTokens(int longDocumentThresholdTokens) {
+		this.longDocumentThresholdTokens = longDocumentThresholdTokens;
+	}
+
+	public int getLongChunkSize() {
+		return longChunkSize;
+	}
+
+	public void setLongChunkSize(int longChunkSize) {
+		this.longChunkSize = longChunkSize;
+	}
+
+	public int getLongChunkOverlap() {
+		return longChunkOverlap;
+	}
+
+	public void setLongChunkOverlap(int longChunkOverlap) {
+		this.longChunkOverlap = longChunkOverlap;
 	}
 }
 	public static class CorsProperties{

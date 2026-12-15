@@ -31,8 +31,13 @@ public class DocumentMetadata {
 	private Integer totalPages;
 	private Integer totalChunks;
 	
+	// Chunking strategy used at indexing time; null for documents indexed before adaptive chunking
 	@Enumerated(EnumType.STRING)
-	@Column(nullable = false)
+	@Column(length = 20)
+	private ChunkStrategy chunkStrategy;
+	
+	@Enumerated(EnumType.STRING)
+	
 	private DocumentStatus status;
 	
 	@Column(length = 1000)
@@ -150,6 +155,14 @@ public class DocumentMetadata {
 	public void setUser(User user) {
 		this.user = user;
 	}
+	
+	public ChunkStrategy getChunkStrategy() {
+		return chunkStrategy;
+	}
+
+	public void setChunkStrategy(ChunkStrategy chunkStrategy) {
+		this.chunkStrategy = chunkStrategy;
+	}
 
 	public static DocumentMetadataBuilder builder() {
 		return new DocumentMetadataBuilder();
@@ -215,4 +228,5 @@ public class DocumentMetadata {
 			return new DocumentMetadata(this.id, this.filename, this.contentType, this.fileSize, this.totalPages, this.totalChunks, this.status, this.errorMessage, this.createdAt, this.updatedAt, this.user);
 		}
 	}
+
 }

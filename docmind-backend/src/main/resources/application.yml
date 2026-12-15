@@ -30,5 +30,5 @@ springdoc:
 
 app:
   ai:
-    prompt-version: rag-system-v1
+    prompt-version: rag-system-v2
     model-version: openai:gpt-4o-mini

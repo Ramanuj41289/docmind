@@ -401,19 +401,32 @@
 
     </dependencies>
 
-    <build>
-        <plugins>
+  <build>
+    <plugins>
 
-            <!-- Spring Boot Maven Plugin: builds the executable JAR used by the Docker image and runs spring-boot:run -->
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
+        <!-- Spring Boot Maven Plugin: builds the executable JAR used by the Docker image and runs spring-boot:run -->
+        <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+        </plugin>
 
-            <!--
-                No maven-compiler-plugin block is needed: the Spring Boot parent already compiles for
-                ${java.version} with -parameters, and with Lombok gone there is no annotation processor to register.
-            -->
+        <!-- Maven JAR Plugin: adds Enable-Native-Access to the manifest so Java 25 lets Netty (Lettuce/Redis, Reactor) load native libraries (JEP 472) without a warning -->
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <configuration>
+                <archive>
+                    <manifestEntries>
+                        <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+                    </manifestEntries>
+                </archive>
+            </configuration>
+        </plugin>
+
+        <!--
+            No maven-compiler-plugin block is needed: the Spring Boot parent already compiles for
+            ${java.version} with -parameters, and with Lombok gone there is no annotation processor to register.
+        -->
 
             <!-- JaCoCo: attaches the coverage agent during tests and writes the report in the verify phase (target/site/jacoco) -->
             <plugin>

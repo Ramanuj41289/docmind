@@ -1,6 +1,8 @@
 package com.ramanuj.docmind.service;
 
 import java.nio.charset.StandardCharsets;
+import com.ramanuj.docmind.dto.ChatResponseDto;
+import tools.jackson.databind.ObjectMapper;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.HexFormat;
@@ -24,10 +26,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "app.cache.enabled", havingValue = "true")
 public class RedisSemanticCacheService implements SemanticCache {
-
 	private static final Logger logger = LoggerFactory.getLogger(RedisSemanticCacheService.class);
-
 	private final StringRedisTemplate redisTemplate;
+	private final ObjectMapper objectMapper;
 
 	@Value("${app.cache.ttl-minutes:60}")
 	private long ttlMinutes;
@@ -51,14 +52,39 @@ public class RedisSemanticCacheService implements SemanticCache {
 
 	@Override
 	public void put(Long userId, UUID documentId, String question, String answer) {
-		if (answer == null || answer.isBlank()) {
+		if (answer == null || answer.isBlank()) 
 			return;
-		}
 		try {
 			redisTemplate.opsForValue().set(buildKey(userId, documentId, question), answer,
 					Duration.ofMinutes(ttlMinutes));
 		} catch (Exception ex) {
 			logger.warn("Redis cache write failed: {}", ex.getMessage());
+		}
+	}
+	
+	@Override
+	public Optional<ChatResponseDto> getResponse(Long userId, UUID documentId, String question) {
+		try {
+			String json = redisTemplate.opsForValue().get(buildKey(userId, documentId, question));
+			if (json == null || json.isBlank()) 
+				return Optional.empty();
+			return Optional.of(objectMapper.readValue(json, ChatResponseDto.class));
+		} catch (Exception ex) {
+			logger.warn("Redis cache response lookup failed, falling back to live RAG: {}", ex.getMessage());
+			return Optional.empty();
+		}
+	}
+
+	@Override
+	public void putResponse(Long userId, UUID documentId, String question, ChatResponseDto response) {
+		if (response == null || response.getAnswer() == null || response.getAnswer().isBlank()) 
+			return;
+		try {
+			String json = objectMapper.writeValueAsString(response);
+			redisTemplate.opsForValue().set(buildKey(userId, documentId, question), json,
+					Duration.ofMinutes(ttlMinutes));
+		} catch (Exception ex) {
+			logger.warn("Redis cache response write failed: {}", ex.getMessage());
 		}
 	}
 

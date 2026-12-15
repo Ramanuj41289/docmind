@@ -78,11 +78,12 @@ public class RagService {
 				? guardrailService.validateAndSanitizeInput(request.getQuestion())
 				: request.getQuestion();
 		if (semanticCache != null) {
-			var cachedAnswer = semanticCache.get(user.getId(), effectiveDocumentId, sanitizedQuestion);
-			if (cachedAnswer.isPresent()) {
-				String hitAnswer = cachedAnswer.get();
+			var cached = semanticCache.getResponse(user.getId(), effectiveDocumentId, sanitizedQuestion);
+			if (cached.isPresent()) {
+				ChatResponseDto hit = cached.get();
+				List<CitationDto> hitCitations = hit.getCitations() != null ? hit.getCitations() : List.of();
 				conversationHistoryWriter.saveUserMessage(conversationId, sanitizedQuestion);
-				conversationHistoryWriter.saveAssistantMessage(conversationId, hitAnswer, List.of());
+				conversationHistoryWriter.saveAssistantMessage(conversationId, hit.getAnswer(), hitCitations);
 				long hitTime = System.currentTimeMillis() - startTime;
 				if (ragMetricsRecorder != null) {
 					ragMetricsRecorder.recordCacheLookup(true);
@@ -90,10 +91,10 @@ public class RagService {
 				}
 				logger.info("Semantic cache HIT for userId={}, conversationId={}, responseTime={}ms", user.getId(),
 						conversationId, hitTime);
-				return ChatResponseDto.builder().answer(hitAnswer).conversationId(conversationId)
-						.citations(List.of()).responseTimeMs(hitTime).build();
+				return ChatResponseDto.builder().answer(hit.getAnswer()).conversationId(conversationId)
+						.citations(hitCitations).responseTimeMs(hitTime).evalMetadata(hit.getEvalMetadata()).build();
 			}
-			if (ragMetricsRecorder != null) 
+			if (ragMetricsRecorder != null)
 				ragMetricsRecorder.recordCacheLookup(false);
 		}
 		List<Document> retrieved = documentRetrievalPipeline.retrieveRelevantDocuments(sanitizedQuestion,
@@ -130,17 +131,18 @@ public class RagService {
 		long responseTime = System.currentTimeMillis() - startTime;
 		logger.info("askQuestion completed for userId={}, conversationId={}, responseTime={}ms", user.getId(),
 				conversationId, responseTime);
+		Map<String, Object> evalMetadata = appProperties.getEval().isIncludeMetadata()
+				? ragContextAssembler.buildEvalMetadata(retrieved, citations, answer, responseTime, grounded)
+				: null;
+		ChatResponseDto response = ChatResponseDto.builder().answer(answer).conversationId(conversationId)
+				.citations(citations).responseTimeMs(responseTime).evalMetadata(evalMetadata).build();
 		if (answer != null && !answer.isBlank()) {
 			conversationHistoryWriter.saveAssistantMessage(conversationId, answer, citations);
-			if (semanticCache != null) 
-				semanticCache.put(user.getId(), effectiveDocumentId, sanitizedQuestion, answer);
+			if (semanticCache != null)
+				semanticCache.putResponse(user.getId(), effectiveDocumentId, sanitizedQuestion, response);
 		}
-		Map<String, Object> evalMetadata = appProperties.getEval().isIncludeMetadata()
-				? ragContextAssembler.buildEvalMetadata(retrieved, citations, answer, responseTime,grounded)
-				: null;
 		recordMetrics("blocking", modelTier, responseTime, retrieved.size(), context + sanitizedQuestion, answer);
-		return ChatResponseDto.builder().answer(answer).conversationId(conversationId).citations(citations)
-				.responseTimeMs(responseTime).evalMetadata(evalMetadata).build();
+		return response;
 	}
 
 	// --------------------------------------------------

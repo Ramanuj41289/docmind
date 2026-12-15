@@ -120,9 +120,13 @@ public class RagService {
 						.param("compacted_summary", compactedSummary))
 				.user(sanitizedQuestion).advisors(SessionAdvisors.session(conversationId)).call().content();
 		String answer = guardrailService != null ? guardrailService.sanitizeOutput(rawAnswer) : rawAnswer;
-		boolean grounded = guardrailService == null || guardrailService.isGroundedAnswer(answer);
-		if (guardrailService != null) 
-			answer = guardrailService.enforceGroundedOutput(answer, effectiveDocumentId);
+		boolean grounded = !retrieved.isEmpty()
+				&& (guardrailService == null || guardrailService.isGroundedAnswer(answer));
+		if (!grounded && guardrailService != null) {
+			String refusal = guardrailService.enforceGroundedOutput(answer, effectiveDocumentId);
+			if (refusal != null) 
+				answer = refusal;
+		}
 		long responseTime = System.currentTimeMillis() - startTime;
 		logger.info("askQuestion completed for userId={}, conversationId={}, responseTime={}ms", user.getId(),
 				conversationId, responseTime);

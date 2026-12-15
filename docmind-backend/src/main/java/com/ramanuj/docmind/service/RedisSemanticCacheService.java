@@ -31,6 +31,12 @@ public class RedisSemanticCacheService implements SemanticCache {
 
 	@Value("${app.cache.ttl-minutes:60}")
 	private long ttlMinutes;
+	
+	@Value("${app.ai.prompt-version:rag-system-v2}")
+	private String promptVersion;
+
+	@Value("${spring.ai.model.chat:default}")
+	private String chatModel;
 
 	@Override
 	public Optional<String> get(Long userId, UUID documentId, String question) {
@@ -59,7 +65,7 @@ public class RedisSemanticCacheService implements SemanticCache {
 	private String buildKey(Long userId, UUID documentId, String question) {
 		String normalized = question == null ? "" : question.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
 		String docScope = documentId != null ? documentId.toString() : "all";
-		return "docmind:rag:v1:%s:%s:%s".formatted(userId, docScope, sha256(normalized));
+		return "docmind:rag:%s:%s:%s:%s:%s".formatted(promptVersion, chatModel, userId, docScope, sha256(normalized));
 	}
 
 	private String sha256(String input) {

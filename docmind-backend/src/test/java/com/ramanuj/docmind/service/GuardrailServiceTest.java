@@ -54,7 +54,7 @@ class GuardrailServiceTest {
 	void hasSufficientRetrievalContext_shouldRefuseEmptyDocScopedResults() {
 		UUID docId = UUID.randomUUID();
 		assertFalse(guardrailService.hasSufficientRetrievalContext(List.of(), docId));
-		assertTrue(guardrailService.hasSufficientRetrievalContext(List.of(), null));
+		assertFalse(guardrailService.hasSufficientRetrievalContext(List.of(), null));
 
 		Document lowSim = new Document("chunk", Map.of("distance", 0.9));
 		appProperties.getGuardrails().setMinSimilarityScore(0.5);
@@ -78,5 +78,50 @@ class GuardrailServiceTest {
 		assertTrue(policy.isToolAllowed("ASK_DOCMIND"));
 		assertFalse(policy.isToolAllowed("delete_all_users"));
 		assertFalse(policy.isToolAllowed(" "));
+	}
+	
+	private org.springframework.ai.document.Document docWithScore(double score) {
+		return new org.springframework.ai.document.Document("sample text", java.util.Map.of("distance", 1.0 - score));
+	}
+
+	@Test
+	void hasSufficientRetrievalContext_belowFloor_returnsFalse() {
+		appProperties.getGuardrails().setMinSimilarityScore(0.5);
+		var docs = java.util.List.of(docWithScore(0.44), docWithScore(0.42), docWithScore(0.40));
+		assertFalse(guardrailService.hasSufficientRetrievalContext(docs, java.util.UUID.randomUUID()));
+	}
+
+	@Test
+	void hasSufficientRetrievalContext_oneChunkAboveFloor_returnsTrue() {
+		appProperties.getGuardrails().setMinSimilarityScore(0.5);
+		var docs = java.util.List.of(docWithScore(0.66), docWithScore(0.40));
+		assertTrue(guardrailService.hasSufficientRetrievalContext(docs, java.util.UUID.randomUUID()));
+	}
+
+	@Test
+	void hasSufficientRetrievalContext_exactFloor_returnsTrue() {
+		appProperties.getGuardrails().setMinSimilarityScore(0.5);
+		var docs = java.util.List.of(docWithScore(0.50));
+		assertTrue(guardrailService.hasSufficientRetrievalContext(docs, java.util.UUID.randomUUID()));
+	}
+
+	@Test
+	void hasSufficientRetrievalContext_noChunks_returnsFalse() {
+		appProperties.getGuardrails().setMinSimilarityScore(0.5);
+		assertFalse(guardrailService.hasSufficientRetrievalContext(java.util.List.of(), java.util.UUID.randomUUID()));
+	}
+
+	@Test
+	void hasSufficientRetrievalContext_floorZero_returnsTrue() {
+		appProperties.getGuardrails().setMinSimilarityScore(0.0);
+		var docs = java.util.List.of(docWithScore(0.10));
+		assertTrue(guardrailService.hasSufficientRetrievalContext(docs, java.util.UUID.randomUUID()));
+	}
+
+	@Test
+	void hasSufficientRetrievalContext_withoutDocumentId_belowFloor_returnsFalse() {
+		appProperties.getGuardrails().setMinSimilarityScore(0.5);
+		var docs = java.util.List.of(docWithScore(0.44));
+		assertFalse(guardrailService.hasSufficientRetrievalContext(docs, null));
 	}
 }

@@ -20,6 +20,13 @@ public class GuardrailService {
 
 	public static final String EMPTY_DOC_CONTEXT_REFUSAL =
 			"I could not find relevant passages in the selected document to answer that question.";
+	
+	public static final String EMPTY_ALL_DOCS_CONTEXT_REFUSAL =
+			"I could not find relevant passages in your documents to answer that question.";
+
+	public String getEmptyContextRefusal(UUID documentId) {
+		return documentId != null ? EMPTY_DOC_CONTEXT_REFUSAL : EMPTY_ALL_DOCS_CONTEXT_REFUSAL;
+	}
 
 	private static final List<Pattern> INJECTION_PATTERNS = List.of(
 			Pattern.compile("(?i)\\bignore\\s+(all\\s+)?(previous|prior|above)\\s+instructions\\b"),
@@ -72,7 +79,7 @@ public class GuardrailService {
 
 	public boolean hasSufficientRetrievalContext(List<Document> retrieved, UUID documentId) {
 		AppProperties.GuardrailProperties cfg = getConfig();
-		if (!cfg.isEnabled() || documentId == null || !cfg.isRefuseWhenNoContextForDocScope()) {
+		if (!cfg.isEnabled() || !cfg.isRefuseWhenNoContextForDocScope()) {
 			return true;
 		}
 
@@ -108,6 +115,30 @@ public class GuardrailService {
 		}
 
 		return redactSensitiveText(answer);
+	}
+	
+	private static final List<Pattern> NON_GROUNDING_PHRASES = List.of(
+			Pattern.compile("(?i)not\\s+(provided|mentioned|found|included|stated|available)\\s+in\\s+the\\s+(given\\s+|provided\\s+|selected\\s+|retrieved\\s+)?(document|context|text|passages?)"),
+			Pattern.compile("(?i)(document|context|passages?)\\s+(does|do)\\s+not\\s+(contain|provide|mention|include|state)"));
+
+	public boolean isGroundedAnswer(String answer) {
+		if (answer == null || answer.isBlank()) {
+			return false;
+		}
+		String trimmed = answer.trim();
+		if (trimmed.equals(EMPTY_DOC_CONTEXT_REFUSAL) || trimmed.equals(EMPTY_ALL_DOCS_CONTEXT_REFUSAL)) {
+			return false;
+		}
+		for (Pattern pattern : NON_GROUNDING_PHRASES) {
+			if (pattern.matcher(trimmed).find()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	public String enforceGroundedOutput(String answer, UUID documentId) {
+		return isGroundedAnswer(answer) ? answer : getEmptyContextRefusal(documentId);
 	}
 
 	private String redactSensitiveText(String text) {

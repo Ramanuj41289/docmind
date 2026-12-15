@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -83,7 +83,7 @@ public class ConversationCompactionService {
 		Long lastCompactedId = toSummarize.get(toSummarize.size() - 1).getId();
 		conversation.setCompactedSummary(summary);
 		conversation.setCompactedUpToMessageId(lastCompactedId);
-		conversation.setUpdatedAt(LocalDateTime.now());
+		conversation.setUpdatedAt(Instant.now());
 		conversationRepository.save(conversation);
 		return new CompactConversationResponseDto(conversation.getId(), summary, lastCompactedId, toSummarize.size());
 	}

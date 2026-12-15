@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -44,7 +44,7 @@ public class ConversationLifecycleService {
 			throw new ResourceNotFoundException("Conversation not found");
 		}
 		String title = question.length() > 50 ? question.substring(0, 47) + "..." : question;
-		LocalDateTime now = LocalDateTime.now();
+		Instant now = Instant.now();
 		Conversation conversation = Conversation.builder().id(conversationId).title(title).user(user)
 				.activeDocumentId(requestedDocumentId).createdAt(now).updatedAt(now).build();
 		Conversation saved = conversationRepository.save(conversation);

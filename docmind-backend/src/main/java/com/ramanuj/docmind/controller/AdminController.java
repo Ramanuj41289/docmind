@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.controller;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.http.MediaType;
@@ -47,7 +47,7 @@ public class AdminController {
 		List<UserDto> users = adminService.getAllUsers();
 
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<List<UserDto>>builder().success(true)
-				.message("Users retrieved successfully").data(users).timestamp(LocalDateTime.now()).build());
+				.message("Users retrieved successfully").data(users).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Get user by ID", description = "Retrieves a registered user by their identifier. Requires administrator privileges.")
@@ -63,7 +63,7 @@ public class AdminController {
 		UserDto user = adminService.getUserById(userId);
 
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<UserDto>builder().success(true)
-				.message("User retrieved successfully").data(user).timestamp(LocalDateTime.now()).build());
+				.message("User retrieved successfully").data(user).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Update user role", description = "Updates the role assigned to a user. Requires administrator privileges.")
@@ -82,7 +82,7 @@ public class AdminController {
 		UserDto updatedUser = adminService.updateUserRole(userId, request);
 
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<UserDto>builder().success(true)
-				.message("User role updated successfully").data(updatedUser).timestamp(LocalDateTime.now()).build());
+				.message("User role updated successfully").data(updatedUser).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Get administrator statistics", description = "Retrieves user account statistics grouped by role. Requires administrator privileges.")
@@ -96,6 +96,6 @@ public class AdminController {
 		AdminStatusDto stats = adminService.getStats();
 
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<AdminStatusDto>builder().success(true)
-				.message("Admin statistics retrieved successfully").data(stats).timestamp(LocalDateTime.now()).build());
+				.message("Admin statistics retrieved successfully").data(stats).timestamp(Instant.now()).build());
 	}
 }

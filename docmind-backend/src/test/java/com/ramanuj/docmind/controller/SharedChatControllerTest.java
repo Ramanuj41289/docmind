@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -49,8 +49,8 @@ class SharedChatControllerTest {
 				"Shared Q&A",
 				null,
 				"Summary",
-				LocalDateTime.now(),
-				List.of(new ChatMessageDto(1L, MessageType.USER, "Hello?", LocalDateTime.now())));
+				Instant.now(),
+				List.of(new ChatMessageDto(1L, MessageType.USER, "Hello?", Instant.now())));
 
 		when(conversationSharingService.getSharedConversation("tok123")).thenReturn(view);
 

@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.controller;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +27,6 @@ public class SharedChatController {
 	public ResponseEntity<ApiResponse<SharedChatViewDto>> getSharedConversation(@PathVariable String shareToken) {
 		SharedChatViewDto view = conversationSharingService.getSharedConversation(shareToken);
 		return ResponseEntity.ok(ApiResponse.<SharedChatViewDto>builder().success(true).message("Shared conversation retrieved successfully")
-				.data(view).timestamp(LocalDateTime.now()).build());
+				.data(view).timestamp(Instant.now()).build());
 	}
 }

@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -60,7 +60,7 @@ public class ConversationService {
 					.orElseThrow(() -> new ResourceNotFoundException("Document not found"));
 		}
 		conversation.setActiveDocumentId(documentId);
-		conversation.setUpdatedAt(LocalDateTime.now());
+		conversation.setUpdatedAt(Instant.now());
 		conversationRepository.save(conversation);
 		return toConversationDto(conversation);
 	}

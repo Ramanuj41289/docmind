@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -48,7 +48,7 @@ public class ConversationHistoryWriter {
 		}
 		Conversation conversation = conversationRepository.findById(conversationId)
 				.orElseThrow(() -> new IllegalStateException("Conversation not found: " + conversationId));
-		LocalDateTime now = LocalDateTime.now();
+		Instant now = Instant.now();
 		ChatMessage message = ChatMessage.builder().conversation(conversation).messageType(messageType).content(content)
 				.citationsJson(citationsJson).createdAt(now).build();
 		chatMessageRepository.save(message);

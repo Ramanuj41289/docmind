@@ -1,11 +1,11 @@
 package com.ramanuj.docmind.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public record ShareConversationResponseDto(
 		String shareToken,
 		String sharePath,
-		LocalDateTime createdAt,
-		LocalDateTime expiresAt,
+		Instant createdAt,
+		Instant expiresAt,
 		boolean active) {
 }

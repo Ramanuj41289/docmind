@@ -4,7 +4,7 @@ package com.ramanuj.docmind.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -50,7 +50,7 @@ class JpaChatMemoryIntegrationTest {
 		entityManager.persistAndFlush(user);
 
 		conversation = Conversation.builder().id("integration-conversation-1").user(user)
-				.title("Integration Test Conversation").createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now())
+				.title("Integration Test Conversation").createdAt(Instant.now()).updatedAt(Instant.now())
 				.build();
 
 		entityManager.persistAndFlush(conversation);

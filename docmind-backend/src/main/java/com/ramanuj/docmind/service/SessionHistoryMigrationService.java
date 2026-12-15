@@ -2,7 +2,7 @@
 package com.ramanuj.docmind.service;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -89,7 +89,7 @@ public class SessionHistoryMigrationService {
 		};
 	}
 
-	private Instant toInstant(LocalDateTime createdAt) {
+	private Instant toInstant(Instant createdAt) {
 		if (createdAt == null) {
 			return Instant.now();
 		}

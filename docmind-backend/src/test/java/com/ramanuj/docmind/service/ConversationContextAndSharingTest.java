@@ -12,7 +12,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -114,8 +114,8 @@ class ConversationContextAndSharingTest {
 				.id("conv-1")
 				.user(user)
 				.title("Test Conversation")
-				.createdAt(LocalDateTime.now().minusHours(1))
-				.updatedAt(LocalDateTime.now())
+				.createdAt(Instant.now().minus(java.time.Duration.ofHours(1)))
+				.updatedAt(Instant.now())
 				.build();
 	}
 
@@ -145,7 +145,7 @@ class ConversationContextAndSharingTest {
 				.messageType(MessageType.ASSISTANT)
 				.content("Answer with citation")
 				.citationsJson(json)
-				.createdAt(LocalDateTime.now())
+				.createdAt(Instant.now())
 				.build();
 
 		when(conversationRepository.findByIdAndUser("conv-1", user)).thenReturn(Optional.of(conversation));
@@ -187,7 +187,7 @@ class ConversationContextAndSharingTest {
 					.conversation(conversation)
 					.messageType(i % 2 == 1 ? MessageType.USER : MessageType.ASSISTANT)
 					.content("Message " + i)
-					.createdAt(LocalDateTime.now().plusMinutes(i))
+					.createdAt(Instant.now().plus(java.time.Duration.ofMinutes(i)))
 					.build());
 		}
 
@@ -227,7 +227,7 @@ class ConversationContextAndSharingTest {
 				.conversation(conversation)
 				.createdByUserId(1L)
 				.active(true)
-				.createdAt(LocalDateTime.now())
+				.createdAt(Instant.now())
 				.build();
 		when(sharedConversationRepository.findByShareTokenAndActiveTrue(share.shareToken()))
 				.thenReturn(Optional.of(sharedEntity));

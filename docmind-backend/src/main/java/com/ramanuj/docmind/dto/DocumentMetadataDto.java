@@ -1,7 +1,7 @@
 
 package com.ramanuj.docmind.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import com.ramanuj.docmind.entity.DocumentStatus;
@@ -46,8 +46,8 @@ public class DocumentMetadataDto {
 	private String errorMessage;
 
 	@Schema(description = "Document record creation timestamp.", example = "2026-11-25T14:30:00")
-	private LocalDateTime createdAt;
+	private Instant createdAt;
 
 	@Schema(description = "Most recent document record update timestamp.", example = "2026-11-25T14:32:00")
-	private LocalDateTime updatedAt;
+	private Instant updatedAt;
 }

@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -50,8 +50,8 @@ public class DocumentMetadata {
 	private String errorMessage;
 	
 	@Column(nullable = false, updatable = false)
-	private LocalDateTime createdAt;
-	private LocalDateTime updatedAt;
+	private Instant createdAt;
+	private Instant updatedAt;
 	
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "user_id", nullable = false)

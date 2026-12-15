@@ -1,7 +1,7 @@
 
 package com.ramanuj.docmind.exception;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -58,7 +58,7 @@ public class GlobalExceptionHandler {
 		for (FieldError error : ex.getBindingResult().getFieldErrors())
 			errors.putIfAbsent(error.getField(), error.getDefaultMessage());
 		return ResponseEntity.badRequest().body(ApiResponse.<Map<String, String>>builder().success(false)
-				.message("Validation failed").data(errors).timestamp(LocalDateTime.now()).build());
+				.message("Validation failed").data(errors).timestamp(Instant.now()).build());
 	}
 
 	@ExceptionHandler(AccessDeniedException.class)
@@ -93,13 +93,13 @@ public class GlobalExceptionHandler {
 
 	private ResponseEntity<ApiResponse<Void>> build(HttpStatus status, String message) {
 		return ResponseEntity.status(status).body(ApiResponse.<Void>builder().success(false).message(message).data(null)
-				.timestamp(LocalDateTime.now()).build());
+				.timestamp(Instant.now()).build());
 	}
 
 	@ExceptionHandler(ConflictException.class)
 	public ResponseEntity<ApiResponse<Void>> handleConflictException(ConflictException ex) {
 		return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.<Void>builder().success(false)
-				.message(ex.getMessage()).data(null).timestamp(LocalDateTime.now()).build());
+				.message(ex.getMessage()).data(null).timestamp(Instant.now()).build());
 	}
 	
 	@ExceptionHandler(HttpMessageNotReadableException.class)

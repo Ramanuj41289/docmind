@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -77,10 +77,10 @@ class AgentControllerTest {
 		UUID docId = UUID.randomUUID();
 		HitlWorkflowStatusDto pending = HitlWorkflowStatusDto.builder().threadId("t-1").documentId(docId)
 				.actionType("PUBLISH_AUDIT_REPORT").riskLevel("LOW").status("PENDING_APPROVAL").nextNode("human_review")
-				.updatedAt(LocalDateTime.now()).build();
+				.updatedAt(Instant.now()).build();
 		HitlWorkflowStatusDto completed = HitlWorkflowStatusDto.builder().threadId("t-1").documentId(docId)
 				.actionType("PUBLISH_AUDIT_REPORT").riskLevel("LOW").status("COMPLETED").nextNode("END")
-				.reviewerComment("Approved").updatedAt(LocalDateTime.now()).build();
+				.reviewerComment("Approved").updatedAt(Instant.now()).build();
 		when(hitlWorkflowService.startWorkflow(any(HitlWorkflowRequestDto.class), eq(user))).thenReturn(pending);
 		when(hitlWorkflowService.getPendingWorkflows(user)).thenReturn(List.of(pending));
 		when(hitlWorkflowService.decideWorkflow(eq("t-1"), any(HitlDecisionRequestDto.class), eq(user)))

@@ -17,7 +17,11 @@ spring:
   jpa:
     # Close the DB session when the transaction ends, not after the HTTP response is written (applies to every profile)
     open-in-view: false
-
+    properties:
+      hibernate:
+        # Store and read all Instant/timestamp values as UTC, whatever the JVM time zone (Eclipse = IST, Docker = UTC)
+        jdbc:
+          time_zone: UTC
 server:
   port: 8081
 

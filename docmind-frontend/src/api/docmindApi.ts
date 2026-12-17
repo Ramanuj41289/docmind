@@ -620,25 +620,54 @@ export const docmindApi = {
     let buffer = '';
     let done = false;
 
+    // Data lines of the SSE event currently being read; an event ends at a blank line.
+    let eventData: string[] = [];
+
+    const dispatchEvent = (): void => {
+      if (eventData.length === 0) {
+        return;
+      }
+
+      // SSE spec: multiple data lines in one event are joined with '\n'.
+      // This is how a token containing a line break arrives (e.g. table rows).
+      const data = eventData.join('\n');
+      eventData = [];
+
+      if (data === '[DONE]') {
+        return;
+      }
+
+      onChunk(data);
+    };
+
     const processLine = (rawLine: string): void => {
       const line = rawLine.endsWith('\r')
         ? rawLine.slice(0, -1)
         : rawLine;
 
-      if (!line || line.startsWith(':')) {
+      // A blank line ends the current event.
+      if (line === '') {
+        dispatchEvent();
+        return;
+      }
+
+      // Comment / keep-alive line.
+      if (line.startsWith(':')) {
         return;
       }
 
       if (line.startsWith('data:')) {
-        const data = line.slice(5);
+        let value = line.slice(5);
 
-        if (data === '[DONE]') {
-          return;
+        // SSE spec: remove exactly ONE space after the colon. It is a separator;
+        // any further leading space belongs to the token (" prevents").
+        if (value.startsWith(' ')) {
+          value = value.slice(1);
         }
 
-        // Preserve newline tokens sent as empty SSE data events.
-        onChunk(data.length === 0 ? '\n' : data);
+        eventData.push(value);
       }
+      // Other fields (event:, id:, retry:) are not used by this endpoint.
     };
 
     while (!done) {
@@ -664,6 +693,9 @@ export const docmindApi = {
     if (buffer.length > 0) {
       processLine(buffer);
     }
+
+    // Deliver a final event that was not followed by a blank line.
+    dispatchEvent();
 
     const metadata: StreamMetadata = {
       conversationId: nextConversationId,

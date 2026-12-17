@@ -7,6 +7,12 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
+      // Public actuator info (active model shown in the header)
+      '/actuator': {
+        target: 'http://localhost:8081',
+        changeOrigin: true,
+        secure: false,
+      },
       '/api': {
         target: 'http://localhost:8081',
         changeOrigin: true,

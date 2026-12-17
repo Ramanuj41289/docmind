@@ -18,5 +18,8 @@ spring:
         dimensions: 768
         table-name: vector_store_ollama
 app:
+  ai:
+    # Labels cache keys and evalMetadata with the model actually answering
+    model-version: ${APP_AI_MODEL_VERSION:ollama:${OLLAMA_CHAT_MODEL:qwen2.5:3b}}
   guardrails:
     min-similarity-score: 0.5

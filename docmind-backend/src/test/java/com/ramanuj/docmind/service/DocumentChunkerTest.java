@@ -115,4 +115,12 @@ class DocumentChunkerTest {
 	void nonPositiveThreshold_failsFast() {
 		assertThrows(IllegalStateException.class, () -> new DocumentChunker(rag(0, 350, 80)));
 	}
+	
+	@Test
+	void normalizeWhitespace_collapsesLayoutPaddingButKeepsLineStructure() {
+		String raw = "Ecommerce     Application        \n\n\n\n   1.  Requirement\u00A0\u00A0Analysis   \r\n  next";
+
+		assertEquals("Ecommerce Application\n\n1. Requirement Analysis\nnext", DocumentChunker.normalizeWhitespace(raw));
+		assertEquals("", DocumentChunker.normalizeWhitespace(null));
+	}
 }

@@ -35,7 +35,14 @@ public class DocumentChunker {
 	public record ChunkingResult(List<Document> chunks, ChunkStrategy strategy, int chunkSize, int overlap, int totalTokens) {
 	}
 
-	public ChunkingResult chunk(List<Document> parsedDocs) {
+	public ChunkingResult chunk(List<Document> rawDocs) {
+		// PDF extraction keeps page layout as long runs of spaces; collapse them before counting and
+		// splitting so embeddings represent the content and no tokens are spent on padding
+		List<Document> parsedDocs = new ArrayList<>(rawDocs.size());
+		for (Document doc : rawDocs) {
+			parsedDocs.add(new Document(normalizeWhitespace(doc.getText()), new HashMap<>(doc.getMetadata())));
+		}
+
 		int totalTokens = countTokens(parsedDocs);
 
 		// Exactly at the threshold stays STANDARD; only longer documents switch to LONG
@@ -54,6 +61,10 @@ public class DocumentChunker {
 
 		List<Document> chunks = new ArrayList<>();
 		for (Document source : parsedDocs) {
+			// Blank pages (e.g. image-only) produce nothing to split
+			if (source.getText().isEmpty()) {
+				continue;
+			}
 			// Split each parsed page/section on its own so overlap never crosses a page boundary
 			List<Document> pieces = splitter.apply(List.of(source));
 			for (int i = 0; i < pieces.size(); i++) {
@@ -69,12 +80,23 @@ public class DocumentChunker {
 		return new ChunkingResult(chunks, strategy, chunkSize, overlap, totalTokens);
 	}
 
-	/** Total tokens of all readable text; blank or non-text documents count as 0. */
+	/** Collapses runs of spaces/tabs (incl. non-breaking spaces), trims around line breaks and keeps at most one blank line. */
+	static String normalizeWhitespace(String text) {
+		if (text == null) {
+			return "";
+		}
+		String s = text.replaceAll("[ \\t\\x0B\\f\\r\\u00A0]+", " ");
+		s = s.replaceAll(" ?\\n ?", "\n");
+		s = s.replaceAll("\\n{3,}", "\n\n");
+		return s.strip();
+	}
+
+	/** Total tokens of all readable text after whitespace normalisation (the same text chunk() measures). */
 	public int countTokens(List<Document> docs) {
 		int total = 0;
 		for (Document doc : docs) {
-			String text = doc.getText();
-			if (text != null && !text.isBlank()) {
+			String text = normalizeWhitespace(doc.getText());
+			if (!text.isEmpty()) {
 				total += ENCODING.countTokens(text);
 			}
 		}

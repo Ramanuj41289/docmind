@@ -37,3 +37,16 @@
 .font-mono-code {
   font-family: 'JetBrains Mono', Consolas, Monaco, monospace;
 }
+
+/* Wrap inline code inside assistant Markdown tables without affecting fenced code blocks */
+.docmind-markdown table {
+  width: 100%;
+  table-layout: auto;
+}
+
+.docmind-markdown td code,
+.docmind-markdown th code {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}

@@ -20,3 +20,9 @@ spring:
       pgvector:
         dimensions: 768
         table-name: vector_store_ollama
+app:
+  ai:
+    # Labels cache keys and evalMetadata with the model actually answering
+    model-version: ${APP_AI_MODEL_VERSION:gemini:${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}}
+  guardrails:
+    min-similarity-score: 0.5

@@ -1,7 +1,7 @@
 
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -12,11 +12,7 @@ import com.ramanuj.docmind.entity.DocumentMetadata;
 import com.ramanuj.docmind.entity.DocumentStatus;
 import com.ramanuj.docmind.repository.DocumentMetadataRepository;
 import com.ramanuj.docmind.repository.UserRepository;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class DocumentMetadataPersistenceService {
 	private final DocumentMetadataRepository documentMetadataRepository;
 	private final UserRepository userRepository;
@@ -25,8 +21,8 @@ public class DocumentMetadataPersistenceService {
 	public UUID create(String fileName, String contentType, long fileSize, Long userId) {
 
 		DocumentMetadata metadata = DocumentMetadata.builder().filename(fileName).contentType(contentType)
-				.fileSize(fileSize).status(DocumentStatus.UPLOADING).createdAt(LocalDateTime.now())
-				.updatedAt(LocalDateTime.now()).user(userRepository.getReferenceById(userId)).build();
+				.fileSize(fileSize).status(DocumentStatus.UPLOADING).createdAt(Instant.now())
+				.updatedAt(Instant.now()).user(userRepository.getReferenceById(userId)).build();
 		return documentMetadataRepository.save(metadata).getId();
 	}
 
@@ -35,8 +31,14 @@ public class DocumentMetadataPersistenceService {
 		documentMetadataRepository.findById(documentId).ifPresent(metadata -> {
 			metadata.setStatus(DocumentStatus.FAILED);
 			metadata.setErrorMessage(errorMessage);
-			metadata.setUpdatedAt(LocalDateTime.now());
+			metadata.setUpdatedAt(Instant.now());
 			documentMetadataRepository.save(metadata);
 		});
+	}
+
+
+	public DocumentMetadataPersistenceService(DocumentMetadataRepository documentMetadataRepository, UserRepository userRepository) {
+		this.documentMetadataRepository = documentMetadataRepository;
+		this.userRepository = userRepository;
 	}
 }

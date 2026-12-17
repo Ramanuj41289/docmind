@@ -25,7 +25,7 @@ interface SidebarProps {
   onSelectDoc: (document: Document | null) => void;
   onOpenUpload: (files?: File[]) => void;
   onInspectDoc: (document: Document) => void;
-  onDeleteDoc: (id: number, name: string) => void;
+  onDeleteDoc: (id: string, name: string) => void;
   filterText: string;
   setFilterText: (value: string) => void;
   conversations?: Conversation[];

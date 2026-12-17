@@ -2,7 +2,7 @@
 package com.ramanuj.docmind.config;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -32,13 +32,11 @@ import com.ramanuj.docmind.entity.Role;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@RequiredArgsConstructor
 public class SecurityConfig {
 
 	private static final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
@@ -95,7 +93,7 @@ public class SecurityConfig {
 		response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 		response.setCharacterEncoding("UTF-8");
 		ApiResponse<Void> body = ApiResponse.<Void>builder().success(false).message(message).data(null)
-				.timestamp(LocalDateTime.now()).build();
+				.timestamp(Instant.now()).build();
 		response.getWriter().write(objectMapper.writeValueAsString(body));
 		response.getWriter().flush();
 	}
@@ -140,5 +138,12 @@ public class SecurityConfig {
 	@Bean
 	public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
 		return configuration.getAuthenticationManager();
+	}
+
+
+	public SecurityConfig(JwtAuthenticationFilter authenticationFilter, AppProperties appProperties, ObjectMapper objectMapper) {
+		this.authenticationFilter = authenticationFilter;
+		this.appProperties = appProperties;
+		this.objectMapper = objectMapper;
 	}
 }

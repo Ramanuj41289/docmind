@@ -10,11 +10,42 @@ spring:
     model:
       chat: openai
       embedding: openai
-
+    mcp:
+      server:
+        # DocMind's MCP server exposes only its own tools, not tools from the MCP servers it calls as a client
+        expose-mcp-client-tools: false
+  jpa:
+    # Close the DB session when the transaction ends, not after the HTTP response is written (applies to every profile)
+    open-in-view: false
+    properties:
+      hibernate:
+        # Store and read all Instant/timestamp values as UTC, whatever the JVM time zone (Eclipse = IST, Docker = UTC)
+        jdbc:
+          time_zone: UTC
 server:
   port: 8081
 
+# Swagger UI and /v3/api-docs are enabled explicitly; set both to false in a profile that must not expose them
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
 app:
   ai:
-    prompt-version: rag-system-v1
+    prompt-version: rag-system-v2
     model-version: openai:gpt-4o-mini
+
+management:
+  info:
+    env:
+      # Publish the info.* properties below at /actuator/info (already public in SecurityConfig)
+      enabled: true
+
+info:
+  app:
+    # Resolved from the active profile, e.g. groq:openai/gpt-oss-20b, shown in the frontend header
+    model: ${app.ai.model-version}
+    # Which pgvector table this profile searches
+    vector-table: ${spring.ai.vectorstore.pgvector.table-name:vector_store}

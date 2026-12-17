@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,14 +17,10 @@ import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.ChatMessageRepository;
 import com.ramanuj.docmind.repository.ConversationRepository;
 import com.ramanuj.docmind.repository.SharedConversationRepository;
-
-import lombok.RequiredArgsConstructor;
-
 /**
  * Manages public share links and read-only shared conversation views.
  */
 @Service
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ConversationSharingService {
 
@@ -41,12 +37,12 @@ public class ConversationSharingService {
 		SharedConversation existing = sharedConversationRepository
 				.findByConversation_IdAndActiveTrue(conversation.getId()).orElse(null);
 		if (existing != null
-				&& (existing.getExpiresAt() == null || existing.getExpiresAt().isAfter(LocalDateTime.now()))) {
+				&& (existing.getExpiresAt() == null || existing.getExpiresAt().isAfter(Instant.now()))) {
 			return toShareResponse(existing);
 		}
 		String token = UUID.randomUUID().toString().replace("-", "");
 		SharedConversation created = SharedConversation.builder().shareToken(token).conversation(conversation)
-				.createdByUserId(user.getId()).active(true).createdAt(LocalDateTime.now()).build();
+				.createdByUserId(user.getId()).active(true).createdAt(Instant.now()).build();
 		SharedConversation saved = sharedConversationRepository.save(created);
 		return toShareResponse(saved != null ? saved : created);
 	}
@@ -68,7 +64,7 @@ public class ConversationSharingService {
 		}
 		SharedConversation shared = sharedConversationRepository.findByShareTokenAndActiveTrue(shareToken)
 				.orElseThrow(() -> new ResourceNotFoundException("Shared conversation not found"));
-		if (shared.getExpiresAt() != null && shared.getExpiresAt().isBefore(LocalDateTime.now())) {
+		if (shared.getExpiresAt() != null && shared.getExpiresAt().isBefore(Instant.now())) {
 			throw new ResourceNotFoundException("Shared conversation has expired");
 		}
 		Conversation conversation = shared.getConversation();
@@ -101,5 +97,13 @@ public class ConversationSharingService {
 		if (conversationId == null || conversationId.isBlank()) {
 			throw new IllegalArgumentException("Conversation ID is required");
 		}
+	}
+
+
+	public ConversationSharingService(ConversationRepository conversationRepository, SharedConversationRepository sharedConversationRepository, ChatMessageRepository chatMessageRepository, CitationCodec citationCodec) {
+		this.conversationRepository = conversationRepository;
+		this.sharedConversationRepository = sharedConversationRepository;
+		this.chatMessageRepository = chatMessageRepository;
+		this.citationCodec = citationCodec;
 	}
 }

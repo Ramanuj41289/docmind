@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -15,15 +15,11 @@ import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.ChatMessageRepository;
 import com.ramanuj.docmind.repository.ConversationRepository;
-
-import lombok.RequiredArgsConstructor;
-
 /**
  * Summarizes older conversation turns into a persisted compacted summary while
  * preserving recent messages.
  */
 @Service
-@RequiredArgsConstructor
 public class ConversationCompactionService {
 
 	private static final int DEFAULT_KEEP_RECENT_MESSAGES = 10;
@@ -83,8 +79,16 @@ public class ConversationCompactionService {
 		Long lastCompactedId = toSummarize.get(toSummarize.size() - 1).getId();
 		conversation.setCompactedSummary(summary);
 		conversation.setCompactedUpToMessageId(lastCompactedId);
-		conversation.setUpdatedAt(LocalDateTime.now());
+		conversation.setUpdatedAt(Instant.now());
 		conversationRepository.save(conversation);
 		return new CompactConversationResponseDto(conversation.getId(), summary, lastCompactedId, toSummarize.size());
+	}
+
+
+	public ConversationCompactionService(ConversationRepository conversationRepository, ChatMessageRepository chatMessageRepository, AppProperties appProperties, ChatClient chatClient) {
+		this.conversationRepository = conversationRepository;
+		this.chatMessageRepository = chatMessageRepository;
+		this.appProperties = appProperties;
+		this.chatClient = chatClient;
 	}
 }

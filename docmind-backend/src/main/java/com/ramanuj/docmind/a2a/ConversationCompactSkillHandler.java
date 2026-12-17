@@ -9,11 +9,7 @@ import com.ramanuj.docmind.dto.CompactConversationResponseDto;
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.service.ConversationCompactionService;
 import com.ramanuj.docmind.service.GuardrailService;
-
-import lombok.RequiredArgsConstructor;
-
 @Component
-@RequiredArgsConstructor
 public class ConversationCompactSkillHandler implements A2aSkillHandler {
 
 	private final ConversationCompactionService conversationCompactionService;
@@ -40,5 +36,11 @@ public class ConversationCompactSkillHandler implements A2aSkillHandler {
 		return new A2aTaskResponse(taskId, "COMPLETED", skillId(), AGENT_NAME, safeSummary,
 				compacted.conversationId(), List.of(),
 				Map.of("summarizedMessageCount", compacted.summarizedMessageCount()));
+	}
+
+
+	public ConversationCompactSkillHandler(ConversationCompactionService conversationCompactionService, GuardrailService guardrailService) {
+		this.conversationCompactionService = conversationCompactionService;
+		this.guardrailService = guardrailService;
 	}
 }

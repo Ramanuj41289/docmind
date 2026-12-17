@@ -5,9 +5,6 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 import com.ramanuj.docmind.dto.CitationDto;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
@@ -15,9 +12,9 @@ import tools.jackson.databind.ObjectMapper;
  * Serializes and deserializes {@link CitationDto} lists to/from JSON.
  */
 @Component
-@RequiredArgsConstructor
-@Slf4j
 public class CitationCodec {
+
+	private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CitationCodec.class);
 
 	private final ObjectMapper objectMapper;
 
@@ -44,5 +41,10 @@ public class CitationCodec {
 			log.warn("Failed to deserialize citations", ex);
 			return List.of();
 		}
+	}
+
+
+	public CitationCodec(ObjectMapper objectMapper) {
+		this.objectMapper = objectMapper;
 	}
 }

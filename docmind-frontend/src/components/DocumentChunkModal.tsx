@@ -29,7 +29,7 @@ interface DocumentChunkModalProps {
   isOpen: boolean;
   onClose: () => void;
   document: ReactDocument | null;
-  onDeleteDocument: (id: number, name: string) => void;
+  onDeleteDocument: (id: string, name: string) => void;
   onChatWithDoc: (document: ReactDocument) => void;
   showToast?: (
     message: string,

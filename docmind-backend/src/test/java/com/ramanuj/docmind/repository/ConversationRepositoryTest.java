@@ -3,7 +3,7 @@ package com.ramanuj.docmind.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,9 +30,9 @@ class ConversationRepositoryTest {
 		User user = saveUser("ramanuj");
 
 		Conversation older = saveConversation("conversation-1", user, "Older conversation",
-				LocalDateTime.now().minusDays(2));
+				Instant.now().minus(java.time.Duration.ofDays(2)));
 
-		Conversation newer = saveConversation("conversation-2", user, "Newer conversation", LocalDateTime.now());
+		Conversation newer = saveConversation("conversation-2", user, "Newer conversation", Instant.now());
 
 		List<Conversation> result = conversationRepository.findByUserOrderByUpdatedAtDesc(user);
 
@@ -48,9 +48,9 @@ class ConversationRepositoryTest {
 		User firstUser = saveUser("ramanuj");
 		User secondUser = saveUser("anotheruser");
 
-		saveConversation("conversation-1", firstUser, "First user's conversation", LocalDateTime.now());
+		saveConversation("conversation-1", firstUser, "First user's conversation", Instant.now());
 
-		saveConversation("conversation-2", secondUser, "Second user's conversation", LocalDateTime.now());
+		saveConversation("conversation-2", secondUser, "Second user's conversation", Instant.now());
 
 		List<Conversation> result = conversationRepository.findByUserOrderByUpdatedAtDesc(firstUser);
 
@@ -63,7 +63,7 @@ class ConversationRepositoryTest {
 
 		User user = saveUser("ramanuj");
 
-		saveConversation("conversation-1", user, "Test conversation", LocalDateTime.now());
+		saveConversation("conversation-1", user, "Test conversation", Instant.now());
 
 		Optional<Conversation> result = conversationRepository.findByIdAndUser("conversation-1", user);
 
@@ -77,7 +77,7 @@ class ConversationRepositoryTest {
 		User owner = saveUser("ramanuj");
 		User anotherUser = saveUser("anotheruser");
 
-		saveConversation("conversation-1", owner, "Private conversation", LocalDateTime.now());
+		saveConversation("conversation-1", owner, "Private conversation", Instant.now());
 
 		Optional<Conversation> result = conversationRepository.findByIdAndUser("conversation-1", anotherUser);
 
@@ -89,7 +89,7 @@ class ConversationRepositoryTest {
 
 		User user = saveUser("ramanuj");
 
-		saveConversation("conversation-1", user, "Conversation to delete", LocalDateTime.now());
+		saveConversation("conversation-1", user, "Conversation to delete", Instant.now());
 
 		conversationRepository.deleteByIdAndUser("conversation-1", user);
 
@@ -102,7 +102,7 @@ class ConversationRepositoryTest {
 		User owner = saveUser("ramanuj");
 		User anotherUser = saveUser("anotheruser");
 
-		saveConversation("conversation-1", owner, "Protected conversation", LocalDateTime.now());
+		saveConversation("conversation-1", owner, "Protected conversation", Instant.now());
 
 		conversationRepository.deleteByIdAndUser("conversation-1", anotherUser);
 
@@ -117,10 +117,10 @@ class ConversationRepositoryTest {
 		return userRepository.save(user);
 	}
 
-	private Conversation saveConversation(String id, User user, String title, LocalDateTime updatedAt) {
+	private Conversation saveConversation(String id, User user, String title, Instant updatedAt) {
 
 		Conversation conversation = Conversation.builder().id(id).user(user).title(title)
-				.createdAt(updatedAt.minusHours(1)).updatedAt(updatedAt).build();
+				.createdAt(updatedAt.minus(java.time.Duration.ofHours(1))).updatedAt(updatedAt).build();
 
 		return conversationRepository.save(conversation);
 	}

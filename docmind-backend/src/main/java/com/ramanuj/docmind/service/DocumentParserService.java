@@ -14,11 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.ramanuj.docmind.exception.DocumentProcessingException;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class DocumentParserService {
 
 	private static final Logger logger = LoggerFactory.getLogger(DocumentParserService.class);
@@ -62,5 +58,10 @@ public class DocumentParserService {
 			logger.error("Document parsing failed for fileName={}", fileName, ex);
 			throw new DocumentProcessingException("Could not parse uploaded file", ex);
 		}
+	}
+
+
+	public DocumentParserService(List<DocumentFormatParser> formatParsers) {
+		this.formatParsers = formatParsers;
 	}
 }

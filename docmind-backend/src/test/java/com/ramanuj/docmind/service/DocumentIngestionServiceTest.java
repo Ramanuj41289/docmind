@@ -23,13 +23,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 
 import com.ramanuj.docmind.config.AppProperties;
+import com.ramanuj.docmind.entity.ChunkStrategy;
 import com.ramanuj.docmind.entity.DocumentMetadata;
 import com.ramanuj.docmind.entity.DocumentStatus;
 import com.ramanuj.docmind.entity.User;
@@ -48,7 +48,6 @@ class DocumentIngestionServiceTest {
 	@Captor
 	private ArgumentCaptor<List<Document>> documentsCaptor;
 
-	@InjectMocks
 	private DocumentIngestionService documentIngestionService;
 
 	private AppProperties appProperties;
@@ -299,5 +298,20 @@ class DocumentIngestionServiceTest {
 		Document chunk = documentsCaptor.getValue().get(0);
 
 		assertFalse(chunk.getMetadata().containsKey("pageNumber"));
+	}
+
+	@Test
+	void ingest_shouldRecordStandardChunkStrategyForShortDocument() {
+
+		documentIngestionService.ingest(metadata,
+				List.of(new Document("This is a short document with enough content for indexing.")));
+
+		verify(vectorStore).add(documentsCaptor.capture());
+
+		Document chunk = documentsCaptor.getValue().get(0);
+
+		assertEquals("STANDARD", chunk.getMetadata().get("chunkStrategy"));
+		assertEquals(700, chunk.getMetadata().get("chunkSize"));
+		assertEquals(ChunkStrategy.STANDARD, metadata.getChunkStrategy());
 	}
 }

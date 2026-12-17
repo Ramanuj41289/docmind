@@ -19,3 +19,9 @@ spring:
       pgvector:
         dimensions: 768
         table-name: vector_store_ollama
+app:
+  ai:
+    # Labels cache keys and evalMetadata with the model actually answering
+    model-version: ${APP_AI_MODEL_VERSION:groq:${GROQ_CHAT_MODEL:openai/gpt-oss-20b}}
+  guardrails:
+    min-similarity-score: 0.5

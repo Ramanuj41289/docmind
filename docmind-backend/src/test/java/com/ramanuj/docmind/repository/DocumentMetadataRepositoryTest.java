@@ -3,7 +3,7 @@ package com.ramanuj.docmind.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -147,7 +147,7 @@ class DocumentMetadataRepositoryTest {
 
 		DocumentMetadata document = DocumentMetadata.builder().filename("saved-document.pdf")
 				.contentType("application/pdf").fileSize(1024L).totalPages(5).totalChunks(10)
-				.status(DocumentStatus.UPLOADING).createdAt(LocalDateTime.now()).user(user).build();
+				.status(DocumentStatus.UPLOADING).createdAt(Instant.now()).user(user).build();
 
 		DocumentMetadata saved = documentMetadataRepository.saveAndFlush(document);
 
@@ -222,7 +222,7 @@ class DocumentMetadataRepositoryTest {
 
 		DocumentMetadata document = DocumentMetadata.builder().filename(filename).contentType("application/pdf")
 				.fileSize(2048L).totalPages(5).totalChunks(10).status(status)
-				.createdAt(LocalDateTime.now().plusSeconds(timestampSequence++)).user(user).build();
+				.createdAt(Instant.now().plusSeconds(timestampSequence++)).user(user).build();
 
 		return entityManager.persistAndFlush(document);
 	}

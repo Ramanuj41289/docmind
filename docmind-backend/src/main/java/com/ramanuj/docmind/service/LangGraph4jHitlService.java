@@ -5,7 +5,7 @@ import static org.bsc.langgraph4j.GraphDefinition.START;
 import static org.bsc.langgraph4j.action.AsyncEdgeAction.edge_async;
 import static org.bsc.langgraph4j.action.AsyncNodeAction.node_async;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -33,15 +33,12 @@ import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.HitlApprovalRepository;
 
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
-
 /**
  * {@link HitlWorkflowService} powered by LangGraph4j {@link StateGraph} with
  * {@code interruptBefore("human_review")} checkpoints and PostgreSQL audit
  * persistence.
  */
 @Service
-@RequiredArgsConstructor
 public class LangGraph4jHitlService implements HitlWorkflowService {
 	private static final Logger logger = LoggerFactory.getLogger(LangGraph4jHitlService.class);
 	private static final String STATUS_PENDING = "PENDING_APPROVAL";
@@ -106,7 +103,7 @@ public class LangGraph4jHitlService implements HitlWorkflowService {
 		var snapshot = compiledGraph.getState(runConfig);
 		String summary = readString(snapshot.state(), "proposedSummary", "");
 		String riskLevel = readString(snapshot.state(), "riskLevel", "LOW");
-		LocalDateTime now = LocalDateTime.now();
+		Instant now = Instant.now();
 		HitlApprovalRequest saved = hitlApprovalRepository.save(HitlApprovalRequest.builder().threadId(threadId)
 				.userId(user.getId()).documentId(request.getDocumentId()).actionType(request.getActionType())
 				.proposedSummary(summary).riskLevel(riskLevel).status(STATUS_PENDING).createdAt(now).updatedAt(now)
@@ -121,7 +118,7 @@ public class LangGraph4jHitlService implements HitlWorkflowService {
 					if (hasLiveCheckpoint(req.getThreadId()))
 						return true;
 					req.setStatus("EXPIRED");
-					req.setUpdatedAt(LocalDateTime.now());
+					req.setUpdatedAt(Instant.now());
 					hitlApprovalRepository.save(req);
 					return false;
 				}).map(req -> toDto(req, "human_review")).toList();
@@ -161,7 +158,7 @@ public class LangGraph4jHitlService implements HitlWorkflowService {
 				: fallbackStatus;
 		record.setStatus(finalStatus);
 		record.setReviewerComment(decision.getComment());
-		record.setUpdatedAt(LocalDateTime.now());
+		record.setUpdatedAt(Instant.now());
 		HitlApprovalRequest updated = hitlApprovalRepository.save(record);
 		return toDto(updated, "END");
 	}
@@ -175,5 +172,11 @@ public class LangGraph4jHitlService implements HitlWorkflowService {
 				.actionType(entity.getActionType()).proposedSummary(entity.getProposedSummary())
 				.riskLevel(entity.getRiskLevel()).status(entity.getStatus()).nextNode(nextNode)
 				.reviewerComment(entity.getReviewerComment()).updatedAt(entity.getUpdatedAt()).build();
+	}
+
+
+	public LangGraph4jHitlService(DocumentAuditService documentAuditService, HitlApprovalRepository hitlApprovalRepository) {
+		this.documentAuditService = documentAuditService;
+		this.hitlApprovalRepository = hitlApprovalRepository;
 	}
 }

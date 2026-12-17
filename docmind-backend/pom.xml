@@ -5,18 +5,24 @@
 
     <modelVersion>4.0.0</modelVersion>
 
+    <!--
+        Spring Boot 4.2.0 parent: manages the versions of every Spring Boot starter and of common
+        third-party libraries (PostgreSQL driver, H2, Jackson, Micrometer, Lettuce, JUnit), and configures
+        the compiler for ${java.version} with -parameters.
+        It must stay on 4.2.x because Spring AI 2.1.x is built on Spring Boot 4.2 / Spring Framework 7.1.
+    -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath />
     </parent>
 
     <groupId>com.ramanuj</groupId>
     <artifactId>docmind-backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name />
-    <description />
+    <name>DocMind Backend</name>
+    <description>AI Document Intelligence and RAG backend: document ingestion, pgvector embeddings and conversational Q&amp;A</description>
     <url />
 
     <licenses>
@@ -34,15 +40,40 @@
         <url />
     </scm>
 
+    <!--
+        Single place for every version that Spring Boot does not manage.
+        To upgrade, change the number here only. Run `mvn versions:display-property-updates`
+        to list newer releases of these properties.
+    -->
     <properties>
         <java.version>25</java.version>
+
+        <!-- AI frameworks -->
         <spring-ai.version>2.1.0</spring-ai.version>
-        <springdoc.version>3.2.1</springdoc.version>
+        <langchain4j.version>1.25.0</langchain4j.version>
+        <langgraph4j.version>1.9.13</langgraph4j.version>
+
+        <!-- API documentation -->
+        <springdoc.version>3.3.0</springdoc.version>
+
+        <!-- Security, resilience and utilities -->
+        <jjwt.version>0.13.0</jjwt.version>
+        <resilience4j.version>2.4.0</resilience4j.version>
+        <modelmapper.version>3.2.8</modelmapper.version>
+        <jtokkit.version>1.1.0</jtokkit.version>
+
+        <!-- Build plugins -->
+        <jacoco.version>0.8.16</jacoco.version>
     </properties>
 
-    <!-- Spring AI BOM -->
+    <!--
+        BOM imports: each BOM aligns all modules of one library to a single version,
+        so the dependencies below are declared without a <version>.
+    -->
     <dependencyManagement>
         <dependencies>
+
+            <!-- Spring AI BOM: aligns all spring-ai-* starters and modules (OpenAI, Bedrock, PGVector, MCP, Session, readers) -->
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
@@ -50,284 +81,358 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+
+            <!-- LangChain4j BOM: keeps langchain4j core and its provider adapters on the same version -->
+            <dependency>
+                <groupId>dev.langchain4j</groupId>
+                <artifactId>langchain4j-bom</artifactId>
+                <version>${langchain4j.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- LangGraph4j BOM: aligns langgraph4j-core with any future langgraph4j modules (savers, studio) -->
+            <dependency>
+                <groupId>org.bsc.langgraph4j</groupId>
+                <artifactId>langgraph4j-bom</artifactId>
+                <version>${langgraph4j.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Resilience4j BOM: aligns the Spring Boot 4 integration with the retry, rate-limiter and micrometer modules -->
+            <dependency>
+                <groupId>io.github.resilience4j</groupId>
+                <artifactId>resilience4j-bom</artifactId>
+                <version>${resilience4j.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
     <dependencies>
 
-        <!-- H2 Database for Tests -->
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>test</scope>
-        </dependency>
+        <!-- ===================== Spring Boot core ===================== -->
 
-        <!-- Spring Boot Core -->
+        <!-- Spring Boot Core: auto-configuration, logging (SLF4J + Logback) and YAML configuration support -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter</artifactId>
         </dependency>
 
-        <!-- Spring Data JPA -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
-        </dependency>
-
-        <!-- Validation -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-validation</artifactId>
-        </dependency>
-
-        <!-- Spring Web MVC -->
+        <!-- Spring Web MVC: REST controllers for the auth, document, chat, agent, A2A and admin APIs -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
-        <!-- Jackson -->
+        <!-- Validation: Jakarta Bean Validation (@Valid, @NotBlank) on request DTOs and record components -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!--
+            Jackson 2 compatibility: Spring Boot 4 defaults to Jackson 3 (tools.jackson).
+            This module keeps Jackson 2 (com.fasterxml.jackson) available for code that still uses it.
+            Remove it once no class imports com.fasterxml.jackson.databind.
+        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-jackson2</artifactId>
         </dependency>
 
-        <!-- Spring AI OpenAI -->
-        <dependency>
-		    <groupId>org.springframework.ai</groupId>
-		    <artifactId>spring-ai-starter-model-openai</artifactId>
-		    <exclusions>
-		        <exclusion>
-		            <groupId>io.swagger.core.v3</groupId>
-		            <artifactId>swagger-annotations</artifactId>
-		        </exclusion>
-		        <exclusion>
-		            <groupId>io.swagger.core.v3</groupId>
-		            <artifactId>swagger-annotations-jakarta</artifactId>
-		        </exclusion>
-		    </exclusions>
-		</dependency>
+        <!-- ===================== Persistence ===================== -->
 
-        <!-- Spring AI AWS Bedrock (Chat Converse + Titan Embeddings) -->
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-model-bedrock-converse</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-model-bedrock</artifactId>
-        </dependency>
-        
-        
-		<!-- Spring AI Session Memory with JDBC persistence -->
-		<dependency>
-		    <groupId>org.springframework.ai</groupId>
-		    <artifactId>spring-ai-starter-model-session-jdbc</artifactId>
-		</dependency>
-
-
-        <!-- Spring AI Tool Search Advisor -->
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-tool-search-advisor</artifactId>
-        </dependency>
-
-        <!-- Spring AI PGVector -->
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-vector-store-pgvector</artifactId>
-        </dependency>
-
-        <!-- Spring AI Vector Store Advisor -->
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-vector-store-advisor</artifactId>
-        </dependency>
-
-        <!-- Spring AI MCP Server (WebMVC) & Client -->
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-mcp-client</artifactId>
-        </dependency>
-
-        <!-- Spring AI Tika Document Reader -->
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-tika-document-reader</artifactId>
-        </dependency>
-
-        <!-- Spring AI PDF Document Reader -->
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-pdf-document-reader</artifactId>
-        </dependency>
-
-        <!-- Spring Security -->
+        <!-- Spring Data JPA: repositories for users, documents, conversations and chat messages -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-security</artifactId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
 
-        <!-- JWT -->
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-api</artifactId>
-            <version>0.13.0</version>
-        </dependency>
-
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-impl</artifactId>
-            <version>0.13.0</version>
-            <scope>runtime</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-jackson</artifactId>
-            <version>0.13.0</version>
-            <scope>runtime</scope>
-        </dependency>
-
-        <!-- Springdoc OpenAPI / Swagger UI -->
-        <dependency>
-            <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>${springdoc.version}</version>
-        </dependency>
-
-        <!-- PostgreSQL -->
+        <!-- PostgreSQL driver: connects to the pgvector-enabled Postgres 16 container (port 5434) -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Spring Boot Test Dependencies -->
+        <!-- Spring Data Redis: connects to Redis (Upstash over TLS) for semantic query/response caching -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa-test</artifactId>
-            <scope>test</scope>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
+        <!-- ===================== Spring AI ===================== -->
+
+        <!--
+            Spring AI OpenAI: chat and embedding models for the GPT profile. Groq, Gemini and Ollama
+            also use it through their OpenAI-compatible base URLs.
+            The swagger-annotations exclusions stop it from clashing with the swagger-core 3 version that springdoc brings.
+        -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-openai</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.swagger.core.v3</groupId>
+                    <artifactId>swagger-annotations</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>io.swagger.core.v3</groupId>
+                    <artifactId>swagger-annotations-jakarta</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- Spring AI AWS Bedrock Converse: chat models (Claude, Llama, Titan) through the unified Bedrock Converse API -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-bedrock-converse</artifactId>
+        </dependency>
+
+        <!-- Spring AI AWS Bedrock: Titan embedding model for the Bedrock profile -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-bedrock</artifactId>
+        </dependency>
+
+        <!-- Spring AI Session (JDBC): conversation memory kept in Postgres, with compaction and recall (the Session API replaced ChatMemory in 2.1) -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-session-jdbc</artifactId>
+        </dependency>
+
+        <!-- Spring AI Tool Search Advisor: lets the model find and pick the relevant tools instead of receiving all of them in every prompt -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-tool-search-advisor</artifactId>
+        </dependency>
+
+        <!-- Spring AI PGVector: vector store that stores and searches document chunk embeddings in Postgres -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-vector-store-pgvector</artifactId>
+        </dependency>
+
+        <!-- Spring AI Vector Store Advisor: QuestionAnswerAdvisor / RetrievalAugmentationAdvisor that add retrieved chunks to the prompt (RAG) -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-vector-store-advisor</artifactId>
+        </dependency>
+
+        <!-- Spring AI MCP Server (WebMVC): exposes DocMind tools to external MCP clients over HTTP -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
+        </dependency>
+
+        <!-- Spring AI MCP Client: lets DocMind's agents call tools hosted on other MCP servers -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-mcp-client</artifactId>
+        </dependency>
+
+        <!-- Spring AI Tika Document Reader: extracts text from DOCX, PPTX, HTML, TXT and other formats during ingestion -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-tika-document-reader</artifactId>
+        </dependency>
+
+        <!-- Spring AI PDF Document Reader: page- and paragraph-aware PDF extraction (PDFBox) for better chunking -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-pdf-document-reader</artifactId>
+        </dependency>
+
+        <!-- ===================== Agentic workflows ===================== -->
+
+        <!-- LangChain4j Core: declarative AiServices interfaces and structured agent abstractions (document audit) -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j</artifactId>
+        </dependency>
+
+        <!-- LangChain4j OpenAI Adapter: connects AiServices to OpenAI-compatible chat endpoints (GPT, Groq, Ollama) -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-open-ai</artifactId>
+        </dependency>
+
+        <!-- LangGraph4j Core: stateful multi-step agent graph engine with interruptible Human-in-the-Loop (HITL) checkpoints -->
+        <dependency>
+            <groupId>org.bsc.langgraph4j</groupId>
+            <artifactId>langgraph4j-core</artifactId>
+        </dependency>
+
+        <!-- ===================== Security ===================== -->
+
+        <!-- Spring Security: stateless JWT authentication and role-based access to the admin endpoints -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-validation-test</artifactId>
-            <scope>test</scope>
+            <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
+        <!-- JJWT API: compile-time API for building and parsing JWT access tokens -->
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-webmvc-test</artifactId>
-            <scope>test</scope>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
         </dependency>
 
-        <!-- Lombok -->
+        <!-- JJWT Impl: runtime implementation of signing and verification behind jjwt-api -->
         <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <scope>provided</scope>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
         </dependency>
 
-        <!-- ModelMapper -->
+        <!-- JJWT Jackson: JSON serializer for JWT claims (uses Jackson 2) -->
         <dependency>
-            <groupId>org.modelmapper</groupId>
-            <artifactId>modelmapper</artifactId>
-            <version>3.2.8</version>
-        </dependency>
-        
-        <!-- jtokkit: Local OpenAI-compatible tokenizer (cl100k_base) for counting prompt/chunk tokens and enforcing context-window budgets -->
-        <dependency>
-            <groupId>com.knuddels</groupId>
-            <artifactId>jtokkit</artifactId>
-            <version>1.1.0</version>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
         </dependency>
 
-        <!-- Resilience4j: Provides @Retry (exponential backoff for 429/transient LLM errors) and @RateLimiter for API throttling -->
+        <!-- ===================== API documentation ===================== -->
+
+        <!-- Springdoc OpenAPI + Swagger UI: generates /v3/api-docs and /swagger-ui.html (3.3.x line is built for Spring Boot 4.2) -->
         <dependency>
-            <groupId>io.github.resilience4j</groupId>
-            <artifactId>resilience4j-spring-boot3</artifactId>
-            <version>2.3.0</version>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
 
-        <!-- Spring Boot AspectJ (AOP): Enables proxy weaving required by Resilience4j @Retry and @RateLimiter annotations -->
+        <!-- ===================== Resilience ===================== -->
+
+		<!--
+		    Resilience4j for Spring Boot 4: @Retry (exponential backoff on 429 / transient LLM errors) and @RateLimiter for API throttling.
+		    The version is set explicitly because resilience4j-bom 2.4.0 does not list the spring-boot4 module;
+		    the BOM still aligns the core modules it pulls in (retry, ratelimiter, micrometer).
+		-->
+		<dependency>
+		    <groupId>io.github.resilience4j</groupId>
+		    <artifactId>resilience4j-spring-boot4</artifactId>
+		    <version>${resilience4j.version}</version>
+		</dependency>
+
+        <!-- Spring Boot AspectJ (AOP): proxy weaving that the Resilience4j @Retry and @RateLimiter annotations need -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aspectj</artifactId>
         </dependency>
-        
-        <!-- Spring Boot Actuator: Exposes /actuator/health, /actuator/info, and /actuator/metrics endpoints -->
+
+        <!-- ===================== Observability ===================== -->
+
+        <!-- Spring Boot Actuator: /actuator/health, /actuator/info and /actuator/metrics endpoints -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- Micrometer Prometheus Registry: Exposes /actuator/prometheus scrape endpoint for Prometheus & Grafana Cloud -->
+        <!-- Micrometer Prometheus Registry: /actuator/prometheus endpoint scraped by Prometheus and shown in Grafana -->
         <dependency>
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
-        
-         <!-- Spring Data Redis: Connects to Upstash Redis (TLS) for semantic query/response caching -->
+
+        <!-- Spring Boot OpenTelemetry: distributed tracing (Micrometer OTel bridge + OTLP exporter to Grafana Cloud) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <artifactId>spring-boot-starter-opentelemetry</artifactId>
         </dependency>
-        
-        <!-- Spring Boot OpenTelemetry Starter for distributed tracing (Micrometer OTel bridge + OTLP exporter to Grafana Cloud) -->
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-opentelemetry</artifactId>
-		</dependency>
-		
-		<!-- LangChain4j Core: Provides declarative AiServices interfaces and structured agent abstractions -->
-		<dependency>
-			<groupId>dev.langchain4j</groupId>
-			<artifactId>langchain4j</artifactId>
-			<version>1.24.1</version>
-		</dependency>
 
-		<!-- LangChain4j OpenAI Adapter: Connects AiServices to OpenAI-compatible chat endpoints (GPT, Groq, Ollama) -->
-		<dependency>
-			<groupId>dev.langchain4j</groupId>
-			<artifactId>langchain4j-open-ai</artifactId>
-			<version>1.24.1</version>
-		</dependency>
+        <!-- ===================== Utilities ===================== -->
 
-		<!-- LangGraph4j Core: Stateful multi-step agent graph engine with interruptible Human-in-the-Loop (HITL) checkpoints -->
-		<dependency>
-			<groupId>org.bsc.langgraph4j</groupId>
-			<artifactId>langgraph4j-core</artifactId>
-			<version>1.9.13</version>
-		</dependency>
+        <!-- ModelMapper: maps between JPA entities and response DTOs/records -->
+        <dependency>
+            <groupId>org.modelmapper</groupId>
+            <artifactId>modelmapper</artifactId>
+            <version>${modelmapper.version}</version>
+        </dependency>
 
-        <!-- Spring Boot Test -->
+        <!-- jtokkit: local OpenAI-compatible tokenizer (cl100k_base) to count prompt and chunk tokens and keep within context-window budgets -->
+        <dependency>
+            <groupId>com.knuddels</groupId>
+            <artifactId>jtokkit</artifactId>
+            <version>${jtokkit.version}</version>
+        </dependency>
+
+        <!-- ===================== Test ===================== -->
+
+        <!-- Spring Boot Test: JUnit Jupiter, AssertJ, Mockito and the Spring test context -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
 
+        <!-- Spring Boot Web MVC Test: MockMvc slices (@WebMvcTest) for controller tests -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Spring Boot Data JPA Test: @DataJpaTest slices for repository tests -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Spring Boot Validation Test: test support for Bean Validation constraints on DTOs -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- H2: in-memory database so repository tests run without the Postgres container -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+
     </dependencies>
 
-    <build>
-        <plugins>
+  <build>
+    <plugins>
 
-            <!-- Spring Boot Maven Plugin -->
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
+        <!-- Spring Boot Maven Plugin: builds the executable JAR used by the Docker image and runs spring-boot:run -->
+        <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+        </plugin>
 
-            <!-- JaCoCo Code Coverage -->
+        <!-- Maven JAR Plugin: adds Enable-Native-Access to the manifest so Java 25 lets Netty (Lettuce/Redis, Reactor) load native libraries (JEP 472) without a warning -->
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <configuration>
+                <archive>
+                    <manifestEntries>
+                        <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+                    </manifestEntries>
+                </archive>
+            </configuration>
+        </plugin>
+
+        <!--
+            No maven-compiler-plugin block is needed: the Spring Boot parent already compiles for
+            ${java.version} with -parameters, and with Lombok gone there is no annotation processor to register.
+        -->
+
+            <!-- JaCoCo: attaches the coverage agent during tests and writes the report in the verify phase (target/site/jacoco) -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.16</version>
+                <version>${jacoco.version}</version>
                 <executions>
                     <execution>
                         <id>prepare-agent</id>
@@ -335,7 +440,6 @@
                             <goal>prepare-agent</goal>
                         </goals>
                     </execution>
-
                     <execution>
                         <id>report</id>
                         <phase>verify</phase>
@@ -345,19 +449,56 @@
                     </execution>
                 </executions>
             </plugin>
+            
+            <!--
+			    Maven Dependency Plugin: exposes each dependency's JAR path as a property
+			    (e.g. ${org.mockito:mockito-core:jar}) so Surefire can load Mockito as a Java agent.
+			-->
+			<plugin>
+			    <groupId>org.apache.maven.plugins</groupId>
+			    <artifactId>maven-dependency-plugin</artifactId>
+			    <executions>
+			        <execution>
+			            <goals>
+			                <goal>properties</goal>
+			            </goals>
+			        </execution>
+			    </executions>
+			</plugin>
+			
+			<!--
+			    Surefire: runs tests with Mockito loaded as a Java agent at JVM startup instead of
+			    self-attaching at runtime (dynamic agent loading will be blocked by default in a future JDK).
+			    @{argLine} keeps the JaCoCo agent set by jacoco:prepare-agent.
+			    -Xshare:off turns off class-data sharing, which cannot be used once an agent changes the bootstrap classpath.
+			-->
+			<plugin>
+			    <groupId>org.apache.maven.plugins</groupId>
+			    <artifactId>maven-surefire-plugin</artifactId>
+			    <configuration>
+			        <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
+			    </configuration>
+			</plugin>
 
-            <!-- Java Compiler and Lombok -->
+            <!--
+                Versions Maven Plugin: reports newer releases without changing the pom.
+                  mvn versions:display-property-updates   -> newer values for the <properties> above
+                  mvn versions:display-parent-updates     -> newer Spring Boot parent
+                Plugin version is managed by the Spring Boot parent.
+            -->
             <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>versions-maven-plugin</artifactId>
                 <configuration>
-                    <annotationProcessorPaths>
-                        <path>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                            <version>1.18.48</version>
-                        </path>
-                    </annotationProcessorPaths>
+                    <!-- Ignore milestones, release candidates and snapshots; report GA releases only -->
+                    <ruleSet>
+                        <ignoreVersions>
+                            <ignoreVersion>
+                                <type>regex</type>
+                                <version>(?i).*[-.](M|RC|alpha|beta|SNAPSHOT)[-.]?\d*</version>
+                            </ignoreVersion>
+                        </ignoreVersions>
+                    </ruleSet>
                 </configuration>
             </plugin>
 

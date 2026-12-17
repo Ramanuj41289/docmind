@@ -65,12 +65,17 @@ public class RagContextAssembler {
 				.fileName(String.valueOf(metadata.getOrDefault("fileName", "Unknown"))).chunkIndex(chunkIndex)
 				.pageNumber(pageNumber).snippet(document.getText()).similarityScore(score).metaData(metadata).build();
 	}
-
+	
 	public Map<String, Object> buildEvalMetadata(List<Document> retrieved, List<CitationDto> citations, String answer,
 			long responseTimeMs) {
+		boolean hasGrounding = (retrieved != null && !retrieved.isEmpty()) && (citations != null && !citations.isEmpty());
+		return buildEvalMetadata(retrieved, citations, answer, responseTimeMs, hasGrounding);
+	}
+
+	public Map<String, Object> buildEvalMetadata(List<Document> retrieved, List<CitationDto> citations, String answer,
+			long responseTimeMs, boolean hasGrounding) {
 		int retrievedChunks = retrieved != null ? retrieved.size() : 0;
 		int citationCount = citations != null ? citations.size() : 0;
-		boolean hasGrounding = retrievedChunks > 0 && citationCount > 0;
 		int answerLength = answer != null ? answer.length() : 0;
 		return Map.of("retrievedChunkCount", retrievedChunks, "citationCount", citationCount, "hasGrounding",
 				hasGrounding, "answerLength", answerLength, "responseTimeMs", responseTimeMs);

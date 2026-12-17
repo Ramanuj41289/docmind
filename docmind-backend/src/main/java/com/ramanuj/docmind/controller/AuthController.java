@@ -27,11 +27,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-
 @RestController
 @RequestMapping("/api/v1/auth")
-@RequiredArgsConstructor
 public class AuthController {
 
 	private final UserService userService;
@@ -72,5 +69,12 @@ public class AuthController {
 		UserDto userDto = userService.registerUser(request);
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(userDto);
+	}
+
+
+	public AuthController(UserService userService, AuthenticationManager authenticationManager, JwtService jwtService) {
+		this.userService = userService;
+		this.authenticationManager = authenticationManager;
+		this.jwtService = jwtService;
 	}
 }

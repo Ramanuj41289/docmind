@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -12,11 +12,7 @@ import com.ramanuj.docmind.entity.Conversation;
 import com.ramanuj.docmind.entity.MessageType;
 import com.ramanuj.docmind.repository.ChatMessageRepository;
 import com.ramanuj.docmind.repository.ConversationRepository;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class ConversationHistoryWriter {
 
 	private final ChatMessageRepository chatMessageRepository;
@@ -48,7 +44,7 @@ public class ConversationHistoryWriter {
 		}
 		Conversation conversation = conversationRepository.findById(conversationId)
 				.orElseThrow(() -> new IllegalStateException("Conversation not found: " + conversationId));
-		LocalDateTime now = LocalDateTime.now();
+		Instant now = Instant.now();
 		ChatMessage message = ChatMessage.builder().conversation(conversation).messageType(messageType).content(content)
 				.citationsJson(citationsJson).createdAt(now).build();
 		chatMessageRepository.save(message);
@@ -56,5 +52,12 @@ public class ConversationHistoryWriter {
 		// The conversation is managed by the current JPA transaction. Hibernate
 		// automatically persists this change.
 		conversation.setUpdatedAt(now);
+	}
+
+
+	public ConversationHistoryWriter(ChatMessageRepository chatMessageRepository, ConversationRepository conversationRepository, CitationCodec citationCodec) {
+		this.chatMessageRepository = chatMessageRepository;
+		this.conversationRepository = conversationRepository;
+		this.citationCodec = citationCodec;
 	}
 }

@@ -1,1 +1,10 @@
-# Copy from docmind-backend/infra/prometheus/prometheus.yml if needed
+# Prometheus scrape configuration for the DocMind Docker stack
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  # DocMind backend: Spring Boot Actuator + Micrometer Prometheus registry
+  - job_name: docmind-backend
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["app:8081"]   # compose service name and port, not localhost

@@ -14,11 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ramanuj.docmind.entity.Role;
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.repository.UserRepository;
-
-import lombok.RequiredArgsConstructor;
-
 @Component
-@RequiredArgsConstructor
 public class AdminBootstrap implements ApplicationRunner {
 
     private static final Logger logger = LoggerFactory.getLogger(AdminBootstrap.class);
@@ -94,4 +90,10 @@ public class AdminBootstrap implements ApplicationRunner {
 
         logger.info("Initial administrator account created successfully.");
     }
+
+
+	public AdminBootstrap(UserRepository userRepository, org.springframework.security.crypto.password.PasswordEncoder passwordEncoder) {
+		this.userRepository = userRepository;
+		this.passwordEncoder = passwordEncoder;
+	}
 }

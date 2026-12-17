@@ -79,9 +79,7 @@ export default function SearchModal({
     try {
       const searchRequest: SearchRequest = {
         query: query.trim(),
-        documentId: selectedDocId
-          ? Number(selectedDocId)
-          : null,
+        documentId: selectedDocId || null,
         topK: Number(topK),
         similaritySearch: 0.0
       };

@@ -36,3 +36,16 @@ app:
   ai:
     prompt-version: rag-system-v2
     model-version: openai:gpt-4o-mini
+
+management:
+  info:
+    env:
+      # Publish the info.* properties below at /actuator/info (already public in SecurityConfig)
+      enabled: true
+
+info:
+  app:
+    # Resolved from the active profile, e.g. groq:openai/gpt-oss-20b, shown in the frontend header
+    model: ${app.ai.model-version}
+    # Which pgvector table this profile searches
+    vector-table: ${spring.ai.vectorstore.pgvector.table-name:vector_store}

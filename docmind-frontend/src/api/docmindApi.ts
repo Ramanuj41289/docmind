@@ -500,6 +500,13 @@ export const docmindApi = {
     );
   },
 
+  // Active model and vector table of the running backend profile (public /actuator/info)
+  async getSystemInfo(): Promise<{ model?: string; vectorTable?: string }> {
+    const response = await api.get('/actuator/info');
+    const app = ((response.data as { app?: Record<string, string> })?.app) ?? {};
+    return { model: app.model, vectorTable: app['vector-table'] };
+  },
+
   // Non-streaming chat
 
   async askQuestion({

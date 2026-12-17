@@ -1,7 +1,7 @@
 
 package com.ramanuj.docmind.controller;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,12 +33,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import lombok.RequiredArgsConstructor;
-
 @SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/documents")
-@RequiredArgsConstructor
 public class DocumentController {
 	private final DocumentMetadataService documentService;
 
@@ -100,7 +97,7 @@ public class DocumentController {
 
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(com.ramanuj.docmind.dto.ApiResponse.<DocumentResponseDto>builder().success(true).data(result)
-						.timestamp(LocalDateTime.now()).message("File indexed successfully").build());
+						.timestamp(Instant.now()).message("File indexed successfully").build());
 	}
 
 	@Operation(summary = "Upload multiple documents", description = "Uploads and processes multiple documents for the authenticated user.")
@@ -172,7 +169,7 @@ public class DocumentController {
 		}
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(com.ramanuj.docmind.dto.ApiResponse.<List<DocumentResponseDto>>builder().success(true)
-						.data(results).timestamp(LocalDateTime.now()).message(message).build());
+						.data(results).timestamp(Instant.now()).message(message).build());
 	}
 
 	@Operation(summary = "Get all uploaded documents", description = "Retrieves document metadata belonging to the authenticated user.")
@@ -206,7 +203,7 @@ public class DocumentController {
 			Authentication authentication) {
 		List<DocumentMetadataDto> results = documentService.getAllDocuments(SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<List<DocumentMetadataDto>>builder().success(true)
-				.data(results).timestamp(LocalDateTime.now()).message("Documents retrieved successfully").build());
+				.data(results).timestamp(Instant.now()).message("Documents retrieved successfully").build());
 	}
 
 	@Operation(summary = "Get document by ID", description = "Retrieves metadata for a specific document belonging to the authenticated user.")
@@ -249,7 +246,7 @@ public class DocumentController {
 			Authentication authentication) {
 		DocumentMetadataDto result = documentService.getDocumentById(id, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<DocumentMetadataDto>builder().success(true)
-				.data(result).timestamp(LocalDateTime.now()).message("Document retrieved successfully").build());
+				.data(result).timestamp(Instant.now()).message("Document retrieved successfully").build());
 	}
 
 	@Operation(summary = "Delete a document", description = "Deletes a document belonging to the authenticated user.")
@@ -293,6 +290,11 @@ public class DocumentController {
 			Authentication authentication) {
 		documentService.deleteDocument(id, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<Void>builder().success(true).data(null)
-				.timestamp(LocalDateTime.now()).message("Document deleted successfully").build());
+				.timestamp(Instant.now()).message("Document deleted successfully").build());
+	}
+
+
+	public DocumentController(DocumentMetadataService documentService) {
+		this.documentService = documentService;
 	}
 }

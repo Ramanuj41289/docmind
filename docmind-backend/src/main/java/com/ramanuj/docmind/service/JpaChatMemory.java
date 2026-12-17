@@ -1,7 +1,7 @@
 
 package com.ramanuj.docmind.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -21,13 +21,7 @@ import com.ramanuj.docmind.entity.MessageType;
 import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.ChatMessageRepository;
 import com.ramanuj.docmind.repository.ConversationRepository;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class JpaChatMemory  {
 
 	private final ChatMessageRepository chatMessageRepository;
@@ -57,10 +51,10 @@ public class JpaChatMemory  {
 			}
 
 			chatMessageRepository.save(ChatMessage.builder().conversation(conversation).messageType(type)
-					.content(message.getText()).createdAt(LocalDateTime.now()).build());
+					.content(message.getText()).createdAt(Instant.now()).build());
 		}
 
-		conversation.setUpdatedAt(LocalDateTime.now());
+		conversation.setUpdatedAt(Instant.now());
 	}
 
 	@Transactional(readOnly = true)
@@ -84,5 +78,10 @@ public class JpaChatMemory  {
 	@Transactional
 	public void clear(String conversationId) {
 		chatMessageRepository.deleteByConversation_Id(conversationId);
+	}
+
+	public JpaChatMemory(ChatMessageRepository chatMessageRepository, ConversationRepository conversationRepository) {
+		this.chatMessageRepository = chatMessageRepository;
+		this.conversationRepository = conversationRepository;
 	}
 }

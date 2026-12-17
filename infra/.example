@@ -1,3 +1,26 @@
 POSTGRES_DB=your_database_name
 POSTGRES_USER=your_database_user
 POSTGRES_PASSWORD=your_database_password
+JWT_SECRET=change-me-to-a-random-base64-string-of-at-least-32-bytes
+APP_CORS_ALLOWED_ORIGIN=http://localhost:3000
+
+# Redis: leave REDIS_HOST empty to use the local redis container; set all four for Upstash (TLS)
+REDIS_HOST=
+REDIS_PORT=6379
+REDIS_PASSWORD=
+REDIS_SSL=false
+
+# Model providers
+OPENAI_API_KEY=your_openai_api_key
+OPENAI_CHAT_MODEL=gpt-4o-mini
+GEMINI_API_KEY=your_gemini_api_key
+GROQ_API_KEY=your_groq_api_key
+
+# OpenTelemetry export to Grafana Cloud (false = off)
+OTLP_ENABLED=false
+OTLP_ENDPOINT=https://your-otlp-gateway.grafana.net/otlp
+OTLP_AUTH_HEADER=Basic your_base64_instance_id_and_token
+
+# Local Grafana login (http://localhost:3001)
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=change-me

@@ -22,40 +22,41 @@ services:
 
   app:
     build:
+      # Source code comes from the backend module; the Dockerfile lives in infra/docker
       context: ../docmind-backend
-      dockerfile_inline: |
-        FROM maven:3.9-eclipse-temurin-25 AS build
-        WORKDIR /app
-        COPY pom.xml .
-        RUN mvn -q dependency:go-offline
-        COPY src ./src
-        RUN mvn -q clean package -DskipTests
-
-        FROM eclipse-temurin:25-jre
-        WORKDIR /app
-        COPY --from=build /app/target/*.jar app.jar
-        EXPOSE 8081
-        ENTRYPOINT ["java", "-jar", "app.jar"]
+      dockerfile: ../infra/docker/backend.Dockerfile
     container_name: docmind-backend
     depends_on:
       - postgres
       - redis
     environment:
       SPRING_PROFILES_ACTIVE: prod,gpt
+      # Database: the postgres service in this file
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${POSTGRES_DB}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_SSL_MODE: disable
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_SSL: false
+      # Redis: Upstash when REDIS_HOST/REDIS_PASSWORD are set in .env,
+      # otherwise the local redis service in this file (no password, no TLS)
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_SSL: ${REDIS_SSL:-false}
       REDIS_CACHE_ENABLED: true
+      # Security
       JWT_SECRET: ${JWT_SECRET}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-replace-me}
       APP_CORS_ALLOWED_ORIGIN: ${APP_CORS_ALLOWED_ORIGIN:-http://localhost:3000}
-      OTLP_ENABLED: false
+      # Model providers
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-replace-me}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4o-mini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      # OpenTelemetry to Grafana Cloud
+      OTLP_ENABLED: ${OTLP_ENABLED:-false}
+      OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
+      OTLP_AUTH_HEADER: ${OTLP_AUTH_HEADER:-}
     ports:
       - "8081:8081"
 
@@ -74,6 +75,17 @@ services:
     container_name: docmind-grafana
     depends_on:
       - prometheus
+    environment:
+      # Admin login from .env (default admin/admin if not set)
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      # Data source and dashboard provider definitions
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      # Dashboard JSON files
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      # Grafana's own database (users, preferences), kept across restarts
+      - grafana-data:/var/lib/grafana
     ports:
       - "3001:3000"
 
@@ -81,3 +93,5 @@ volumes:
   pgdata:
     external: true
     name: docmind-backend_vtpgdata
+  # Grafana database (created by compose on first start)
+  grafana-data:

@@ -12,7 +12,32 @@ import {
   Bot
 } from 'lucide-react';
 
+import { useEffect, useState } from 'react';
+
+import { docmindApi } from '../api/docmindApi';
 import type { Document } from '../types';
+
+const PROVIDER_NAMES: Record<string, string> = {
+  openai: 'OpenAI',
+  groq: 'Groq',
+  gemini: 'Gemini',
+  ollama: 'Ollama',
+  bedrock: 'AWS Bedrock',
+};
+
+// "groq:openai/gpt-oss-20b" -> "Groq · openai/gpt-oss-20b"
+function formatModel(modelVersion?: string): string {
+  if (!modelVersion) {
+    return '';
+  }
+  const separator = modelVersion.indexOf(':');
+  if (separator < 0) {
+    return modelVersion;
+  }
+  const provider = modelVersion.slice(0, separator);
+  const model = modelVersion.slice(separator + 1);
+  return `${PROVIDER_NAMES[provider] ?? provider} · ${model}`;
+}
 
 interface NavbarProps {
   selectedDoc: Document | null;
@@ -43,6 +68,24 @@ export default function Navbar({
   onOpenAgent,
   isAdmin = false
 }: NavbarProps) {
+  const [modelLabel, setModelLabel] = useState('');
+
+  // Re-read when the backend (re)connects, e.g. after switching profiles in Eclipse
+  useEffect(() => {
+    let cancelled = false;
+    docmindApi
+      .getSystemInfo()
+      .then((info) => {
+        if (!cancelled) setModelLabel(formatModel(info.model));
+      })
+      .catch(() => {
+        if (!cancelled) setModelLabel('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [backendConnected]);
+
   const selectedDocumentName =
     selectedDoc?.filename ||
     selectedDoc?.fileName ||
@@ -69,7 +112,7 @@ export default function Navbar({
           </div>
 
           <p className="text-[11px] text-slate-400 font-normal hidden sm:block">
-            Spring AI • PostgreSQL pgvector • OpenAI
+            Spring AI • PostgreSQL pgvector{modelLabel ? ` • ${modelLabel}` : ''}
           </p>
         </div>
       </div>

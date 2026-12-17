@@ -7,14 +7,10 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 
 import com.ramanuj.docmind.config.AppProperties;
-
-import lombok.RequiredArgsConstructor;
-
 /**
  * Default {@link McpToolPolicy} checking configured MCP allowed-tools list.
  */
 @Service
-@RequiredArgsConstructor
 public class McpToolPolicyService implements McpToolPolicy {
 
 	private final AppProperties appProperties;
@@ -38,5 +34,10 @@ public class McpToolPolicyService implements McpToolPolicy {
 			}
 		}
 		return allowed.contains(toolName.trim().toLowerCase(Locale.ROOT));
+	}
+
+
+	public McpToolPolicyService(AppProperties appProperties) {
+		this.appProperties = appProperties;
 	}
 }

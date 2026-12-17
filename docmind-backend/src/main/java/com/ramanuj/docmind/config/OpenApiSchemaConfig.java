@@ -60,7 +60,75 @@ public class OpenApiSchemaConfig {
 			}
 			configureVoidResponseSchema(openApi);
 			configureMultipleDocumentUploadSchema(openApi);
+			configureTagOrder(openApi);
+			configureSchemaOrder(openApi);
 		};
+	}
+
+	private void configureTagOrder(OpenAPI openApi) {
+		List<String> tagOrder = List.of("auth-controller", "document-controller", "chat-controller",
+				"shared-chat-controller", "Agent", "a-2a-controller", "admin-controller");
+		Map<String, io.swagger.v3.oas.models.tags.Tag> existingTags = new LinkedHashMap<>();
+		if (openApi.getTags() != null) {
+			for (io.swagger.v3.oas.models.tags.Tag tag : openApi.getTags()) {
+				existingTags.put(tag.getName(), tag);
+			}
+		}
+		List<io.swagger.v3.oas.models.tags.Tag> orderedTags = new java.util.ArrayList<>();
+		for (String name : tagOrder) {
+			io.swagger.v3.oas.models.tags.Tag tag = existingTags.remove(name);
+			if (tag == null) {
+				tag = new io.swagger.v3.oas.models.tags.Tag().name(name);
+			}
+			orderedTags.add(tag);
+		}
+		orderedTags.addAll(existingTags.values());
+		openApi.setTags(orderedTags);
+	}
+
+	private void configureSchemaOrder(OpenAPI openApi) {
+		if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+			return;
+		}
+		List<String> schemaOrder = List.of(
+				// 1. auth-controller
+				"RegisterUserRequest", "LoginRequest", "LoginResponse", "User", "ApiResponseUser",
+				// 2. document-controller
+				"DocumentIndexingResponse", "ApiResponseDocumentIndexingResponse",
+				"ApiResponseListDocumentIndexingResponse", "DocumentMetadata", "ApiResponseDocumentMetadata",
+				"ApiResponseListDocumentMetadata",
+				// 3. chat-controller
+				"ChatRequest", "ChatResponse", "ApiResponseChatResponse", "StructuredAnswerDto",
+				"ApiResponseStructuredAnswerDto", "SimilaritySearchRequest", "Citation", "SimilaritySearchResult",
+				"ApiResponseSimilaritySearchResult", "ConversationContextRequestDto", "Conversation",
+				"ApiResponseConversation", "ApiResponseListConversation", "ChatMessage", "ApiResponseListChatMessage",
+				"ShareConversationResponseDto", "ApiResponseShareConversationResponseDto",
+				"CompactConversationResponseDto", "ApiResponseCompactConversationResponseDto",
+				// 4. shared-chat-controller
+				"SharedChatViewDto", "ApiResponseSharedChatViewDto",
+				// 5. Agent
+				"DocumentAuditRequestDto", "StructuredAuditDto", "ApiResponseStructuredAuditDto",
+				"HitlWorkflowRequestDto", "HitlWorkflowStatusDto", "ApiResponseHitlWorkflowStatusDto",
+				"ApiResponseListHitlWorkflowStatusDto", "HitlDecisionRequestDto",
+				// 6. a-2a-controller
+				"A2aTaskRequest", "A2aTaskResponse", "ApiResponseA2aTaskResponse",
+				// 7. admin-controller
+				"UpdateUserRoleRequest", "AdminStatus", "ApiResponseAdminStatus", "ApiResponseListUser",
+				// Common
+				"ApiErrorResponse", "ApiResponseVoid");
+
+		@SuppressWarnings("rawtypes")
+		Map<String, Schema> existing = new LinkedHashMap<>(openApi.getComponents().getSchemas());
+		@SuppressWarnings("rawtypes")
+		Map<String, Schema> ordered = new LinkedHashMap<>();
+		for (String name : schemaOrder) {
+			Schema<?> schema = existing.remove(name);
+			if (schema != null) {
+				ordered.put(name, schema);
+			}
+		}
+		ordered.putAll(existing);
+		openApi.getComponents().setSchemas(ordered);
 	}
 
 	private void configureVoidResponseSchema(OpenAPI openApi) {

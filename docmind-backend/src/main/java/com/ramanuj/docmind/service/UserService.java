@@ -13,11 +13,7 @@ import com.ramanuj.docmind.entity.Role;
 import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.exception.ConflictException;
 import com.ramanuj.docmind.repository.UserRepository;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class UserService {
 
 	private final UserRepository userRepository;
@@ -50,5 +46,11 @@ public class UserService {
 		User savedUser = userRepository.save(user);
 
 		return new UserDto(savedUser.getId(), savedUser.getUsername(), savedUser.getEmail(), savedUser.getRole());
+	}
+
+
+	public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+		this.userRepository = userRepository;
+		this.passwordEncoder = passwordEncoder;
 	}
 }

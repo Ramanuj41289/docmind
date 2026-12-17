@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.controller;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,15 +39,14 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
 
 @SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/chat")
-@RequiredArgsConstructor
 public class ChatController {
 
 	private final RagService ragService;
@@ -61,10 +60,10 @@ public class ChatController {
 	@Operation(summary = "Ask a question", description = "Submits a question to the document assistant and returns an answer with source citations.")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Question answered successfully"),
 			@ApiResponse(responseCode = "400", description = "Invalid request or validation failure", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "404", description = "Referenced document or conversation not found", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))) })
+			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Invalid username or password\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"You do not have permission to access this resource\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "404", description = "Referenced document or conversation not found", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Document or conversation not found\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"An unexpected error occurred\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))) })
 	@PostMapping("/query")
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<ChatResponseDto>> askQuestion(
 			@Valid @RequestBody ChatRequestDto request, Authentication authentication) {
@@ -74,7 +73,7 @@ public class ChatController {
 		logger.info("askQuestion completed for userId={}, conversationId={}", SecurityUtils.requireUser(authentication).getId(),
 				request.getConversationId());
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<ChatResponseDto>builder().success(true)
-				.data(result).timestamp(LocalDateTime.now()).build());
+				.data(result).timestamp(Instant.now()).build());
 	}
 	
 	@Operation(summary = "Ask a structured question", description = "Returns a typed JSON answer with confidence score, key points, and source files.")
@@ -83,17 +82,17 @@ public class ChatController {
 			@Valid @RequestBody ChatRequestDto request, Authentication authentication) {
 		StructuredAnswerDto result = ragService.askStructuredQuestion(request, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<StructuredAnswerDto>builder()
-				.success(true).data(result).timestamp(LocalDateTime.now()).build());
+				.success(true).data(result).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Stream an answer", description = "Streams the document assistant's answer as server-sent events. The conversation ID is returned in the X-Conversation-Id response header.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Answer stream started successfully", content = @Content(mediaType = MediaType.TEXT_EVENT_STREAM_VALUE, schema = @Schema(type = "string"))),
 			@ApiResponse(responseCode = "400", description = "Invalid request or validation failure", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "404", description = "Referenced document or conversation not found", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))) })
+			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Invalid username or password\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"You do not have permission to access this resource\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "404", description = "Referenced document or conversation not found", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Document or conversation not found\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"An unexpected error occurred\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))) })
 	@PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
 	public ResponseEntity<Flux<String>> streamQuestion(@Valid @RequestBody ChatRequestDto request,
 			Authentication authentication) {
@@ -111,38 +110,38 @@ public class ChatController {
 	@Operation(summary = "Search similar document chunks", description = "Performs vector similarity search over indexed document chunks belonging to the authenticated user.")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Similarity search completed successfully"),
 			@ApiResponse(responseCode = "400", description = "Invalid search request", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "404", description = "Referenced document not found", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))) })
+			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Invalid username or password\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"You do not have permission to access this resource\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "404", description = "Referenced document not found", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Document not found\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"An unexpected error occurred\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))) })
 	@PostMapping("/search/similarity")
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<SearchResultDto>> searchSimilar(
 			@Valid @RequestBody SearchRequestDto request, Authentication authentication) {
 		SearchResultDto result = ragService.searchSimilarChunks(request, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<SearchResultDto>builder().success(true)
-				.data(result).timestamp(LocalDateTime.now()).build());
+				.data(result).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Get conversations", description = "Retrieves conversations belonging to the authenticated user.")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Conversations retrieved successfully"),
-			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))) })
+			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Invalid username or password\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"You do not have permission to access this resource\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"An unexpected error occurred\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))) })
 	@GetMapping("/conversations")
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<List<ConversationDto>>> getConversations(
 			Authentication authentication) {
 		List<ConversationDto> conversations = conversationService.getUserConversations(SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<List<ConversationDto>>builder().success(true)
-				.message("Conversations retrieved successfully").data(conversations).timestamp(LocalDateTime.now())
+				.message("Conversations retrieved successfully").data(conversations).timestamp(Instant.now())
 				.build());
 	}
 
 	@Operation(summary = "Get conversation messages", description = "Retrieves messages for a conversation belonging to the authenticated user.")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Conversation messages retrieved successfully"),
-			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "404", description = "Conversation not found", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))) })
+			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Invalid username or password\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"You do not have permission to access this resource\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "404", description = "Conversation not found", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Conversation not found\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"An unexpected error occurred\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))) })
 	@GetMapping("/conversations/{conversationId}/messages")
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<List<ChatMessageDto>>> getConversationMessages(
 			@Parameter(description = "Conversation identifier", required = true) @PathVariable String conversationId,
@@ -150,7 +149,7 @@ public class ChatController {
 		List<ChatMessageDto> messages = conversationService.getConversationMessages(conversationId,
 				SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<List<ChatMessageDto>>builder().success(true)
-				.message("Conversation messages retrieved successfully").data(messages).timestamp(LocalDateTime.now())
+				.message("Conversation messages retrieved successfully").data(messages).timestamp(Instant.now())
 				.build());
 	}
 
@@ -163,7 +162,7 @@ public class ChatController {
 				SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<CompactConversationResponseDto>builder()
 				.success(true).message("Conversation compacted successfully").data(result)
-				.timestamp(LocalDateTime.now()).build());
+				.timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Update conversation context", description = "Switches or clears the active document scope for a conversation.")
@@ -175,7 +174,7 @@ public class ChatController {
 		ConversationDto updated = conversationService.updateConversationContext(conversationId, documentId,
 				SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<ConversationDto>builder().success(true)
-				.message("Conversation context updated successfully").data(updated).timestamp(LocalDateTime.now())
+				.message("Conversation context updated successfully").data(updated).timestamp(Instant.now())
 				.build());
 	}
 
@@ -188,7 +187,7 @@ public class ChatController {
 				SecurityUtils.requireUser(authentication));
 		return ResponseEntity
 				.ok(com.ramanuj.docmind.dto.ApiResponse.<ShareConversationResponseDto>builder().success(true)
-						.message("Share link created successfully").data(share).timestamp(LocalDateTime.now()).build());
+						.message("Share link created successfully").data(share).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Revoke conversation share link", description = "Revokes the active read-only share link for a conversation.")
@@ -198,21 +197,29 @@ public class ChatController {
 			Authentication authentication) {
 		conversationSharingService.revokeShare(conversationId, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<Void>builder().success(true)
-				.message("Share link revoked successfully").data(null).timestamp(LocalDateTime.now()).build());
+				.message("Share link revoked successfully").data(null).timestamp(Instant.now()).build());
 	}
 
 	@Operation(summary = "Delete conversation", description = "Deletes a conversation belonging to the authenticated user.")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Conversation deleted successfully"),
-			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "404", description = "Conversation not found", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))),
-			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class))) })
+			@ApiResponse(responseCode = "401", description = "Authentication required", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Invalid username or password\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "403", description = "Access denied", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"You do not have permission to access this resource\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "404", description = "Conversation not found", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"Conversation not found\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))),
+			@ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiErrorResponse.class), examples = @ExampleObject(value = "{\"success\":false,\"message\":\"An unexpected error occurred\",\"data\":null,\"timestamp\":\"2026-11-26T16:30:00\"}"))) })
 	@DeleteMapping("/conversations/{conversationId}")
 	public ResponseEntity<com.ramanuj.docmind.dto.ApiResponse<Void>> deleteConversation(
 			@Parameter(description = "Conversation identifier", required = true) @PathVariable String conversationId,
 			Authentication authentication) {
 		conversationService.deleteConversation(conversationId, SecurityUtils.requireUser(authentication));
 		return ResponseEntity.ok(com.ramanuj.docmind.dto.ApiResponse.<Void>builder().success(true)
-				.message("Conversation deleted successfully").data(null).timestamp(LocalDateTime.now()).build());
+				.message("Conversation deleted successfully").data(null).timestamp(Instant.now()).build());
+	}
+
+
+	public ChatController(RagService ragService, ConversationService conversationService, ConversationCompactionService conversationCompactionService, ConversationSharingService conversationSharingService) {
+		this.ragService = ragService;
+		this.conversationService = conversationService;
+		this.conversationCompactionService = conversationCompactionService;
+		this.conversationSharingService = conversationSharingService;
 	}
 }

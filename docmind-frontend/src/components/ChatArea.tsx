@@ -452,7 +452,7 @@ export default function ChatArea({
                                             <div className="min-w-0 space-y-3">
 
                                                 {/* Markdown Response */}
-                                                <div className="prose prose-invert prose-sm max-w-none min-w-0 text-slate-200 leading-relaxed font-normal break-words [overflow-wrap:anywhere] prose-headings:text-slate-100 prose-headings:font-semibold prose-headings:mt-5 prose-headings:mb-2 prose-p:my-3 prose-li:my-1 prose-strong:text-white prose-a:text-blue-400 prose-code:text-blue-300 prose-pre:max-w-full prose-pre:overflow-x-auto">
+                                                <div className="docmind-markdown prose prose-invert prose-sm max-w-none min-w-0 text-slate-200 leading-relaxed font-normal break-words [overflow-wrap:anywhere] prose-headings:text-slate-100 prose-headings:font-semibold prose-headings:mt-5 prose-headings:mb-2 prose-p:my-3 prose-li:my-1 prose-strong:text-white prose-a:text-blue-400 prose-code:text-blue-300 prose-pre:max-w-full prose-pre:overflow-x-auto">
 
                                                     <ReactMarkdown
                                                         remarkPlugins={[remarkGfm]}

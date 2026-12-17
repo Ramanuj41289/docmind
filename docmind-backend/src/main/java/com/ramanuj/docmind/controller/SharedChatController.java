@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.controller;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,11 +13,8 @@ import com.ramanuj.docmind.dto.SharedChatViewDto;
 import com.ramanuj.docmind.service.ConversationSharingService;
 
 import io.swagger.v3.oas.annotations.Operation;
-import lombok.RequiredArgsConstructor;
-
 @RestController
 @RequestMapping("/api/v1/shared")
-@RequiredArgsConstructor
 public class SharedChatController {
 
 	private final ConversationSharingService conversationSharingService;
@@ -27,6 +24,11 @@ public class SharedChatController {
 	public ResponseEntity<ApiResponse<SharedChatViewDto>> getSharedConversation(@PathVariable String shareToken) {
 		SharedChatViewDto view = conversationSharingService.getSharedConversation(shareToken);
 		return ResponseEntity.ok(ApiResponse.<SharedChatViewDto>builder().success(true).message("Shared conversation retrieved successfully")
-				.data(view).timestamp(LocalDateTime.now()).build());
+				.data(view).timestamp(Instant.now()).build());
+	}
+
+
+	public SharedChatController(ConversationSharingService conversationSharingService) {
+		this.conversationSharingService = conversationSharingService;
 	}
 }

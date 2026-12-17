@@ -16,11 +16,7 @@ import com.ramanuj.docmind.entity.User;
 import com.ramanuj.docmind.exception.ConflictException;
 import com.ramanuj.docmind.exception.ResourceNotFoundException;
 import com.ramanuj.docmind.repository.UserRepository;
-
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class AdminService {
     private final UserRepository userRepository;
     private final AppProperties appProperties;
@@ -83,4 +79,10 @@ public class AdminService {
     private UserDto toUserDto(User user) {
         return new UserDto(user.getId(), user.getUsername(), user.getEmail(), user.getRole());
     }
+
+
+	public AdminService(UserRepository userRepository, AppProperties appProperties) {
+		this.userRepository = userRepository;
+		this.appProperties = appProperties;
+	}
 }

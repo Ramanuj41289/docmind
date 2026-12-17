@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -51,9 +51,9 @@ class ConversationServiceTest {
 	private User anotherUser;
 	private Conversation conversation;
 
-	private final LocalDateTime createdAt = LocalDateTime.of(2026, 11, 20, 10, 0);
+	private final Instant createdAt = Instant.parse("2026-01-01T10:00:00Z");
 
-	private final LocalDateTime updatedAt = LocalDateTime.of(2026, 11, 20, 11, 0);
+	private final Instant updatedAt = Instant.parse("2026-01-01T10:00:00Z");
 
 	@BeforeEach
 	void setUp() {

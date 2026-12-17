@@ -1,7 +1,7 @@
 
 package com.ramanuj.docmind.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -15,6 +15,6 @@ public record ApiErrorResponse(
 
 		@Schema(description = "Additional error details. Null for standard errors and a field-to-message map for validation errors.", nullable = true) Map<String, String> data,
 
-		@Schema(description = "Date and time when the response was generated.", example = "2026-11-26T16:30:00") LocalDateTime timestamp) {
+		@Schema(description = "Date and time when the response was generated.", example = "2026-11-26T16:30:00") Instant timestamp) {
 
 }

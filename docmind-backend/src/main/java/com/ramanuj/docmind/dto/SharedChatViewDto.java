@@ -1,6 +1,6 @@
 package com.ramanuj.docmind.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -9,6 +9,6 @@ public record SharedChatViewDto(
 		String title,
 		UUID activeDocumentId,
 		String compactedSummary,
-		LocalDateTime createdAt,
+		Instant createdAt,
 		List<ChatMessageDto> messages) {
 }

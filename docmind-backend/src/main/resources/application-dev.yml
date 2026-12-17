@@ -90,4 +90,81 @@ app:
     compact-keep-recent-messages: 10
 
   cors:
-    allowed-origin:
+    allowed-origin: ${APP_CORS_ALLOWED_ORIGIN:http://localhost:3000}
+    allowed-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+    allowed-headers: "*"
+
+  eval:
+    include-metadata: true
+
+  hitl:
+    require-admin-role-update-approval: false
+
+  guardrails:
+    enabled: true
+    block-prompt-injection: true
+    redact-pii-in-input: true
+    redact-pii-in-output: true
+    min-similarity-score: 0.0
+    refuse-when-no-context-for-doc-scope: true
+    max-question-length: 4000
+
+  mcp:
+    allowed-tools: list_documents,search_documents,ask_docmind,compact_conversation
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: 3600000
+
+logging:
+  level:
+    org.springframework.ai.chat.client.advisor: INFO
+
+resilience4j:
+  retry:
+    instances:
+      llmCall:
+        maxAttempts: 3
+        waitDuration: 1s
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+  ratelimiter:
+    instances:
+      llmApi:
+        limitForPeriod: 20
+        limitRefreshPeriod: 1m
+        timeoutDuration: 0s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: docmind-backend
+  tracing:
+    export:
+      enabled: ${OTLP_ENABLED:false}
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    resource-attributes:
+      deployment.environment: dev
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+          headers:
+            Authorization: ${OTLP_AUTH_HEADER:}
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTLP_ENABLED:false}
+        url: ${OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        step: 30s
+        headers:
+          Authorization: ${OTLP_AUTH_HEADER:}

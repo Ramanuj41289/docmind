@@ -1,6 +1,6 @@
 name: RAG Eval
 
-# PRs into dev/master: Groq only, and the result gates the PR.
+# PRs into dev: Groq only (fast gate). PRs into master: groq, gemini, ollama and gpt.
 # Manual run (Actions tab → RAG Eval → Run workflow): pick providers to compare.
 on:
   pull_request:
@@ -38,7 +38,8 @@ jobs:
       # One at a time: all providers share the Groq rate limit through the judge
       max-parallel: 1
       matrix:
-        provider: ${{ fromJSON(inputs.providers || '["groq","gemini","ollama","gpt"]') }}
+        # PRs into master (promotions): all providers. PRs into dev: Groq only.
+        provider: ${{ fromJSON(inputs.providers || (github.base_ref == 'master' && '["groq","gemini","ollama","gpt"]' || '["groq"]')) }}
 
     services:
       postgres:

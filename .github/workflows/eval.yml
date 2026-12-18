@@ -38,7 +38,7 @@ jobs:
       # One at a time: all providers share the Groq rate limit through the judge
       max-parallel: 1
       matrix:
-        provider: ${{ fromJSON(inputs.providers || '["groq"]') }}
+        provider: ${{ fromJSON(inputs.providers || '["groq","gemini","ollama","gpt"]') }}
 
     services:
       postgres:

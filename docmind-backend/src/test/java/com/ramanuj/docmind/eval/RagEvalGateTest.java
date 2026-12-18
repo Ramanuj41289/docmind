@@ -160,7 +160,11 @@ class RagEvalGateTest {
 		String answer = data.path("answer").asText("");
 		List<String> citedFiles = new ArrayList<>();
 		StringBuilder snippets = new StringBuilder();
+		Double topSimilarity = null;
 		for (JsonNode citation : data.path("citations")) {
+			JsonNode score = citation.path("similarityScore");
+			if (score.isNumber() && (topSimilarity == null || score.asDouble() > topSimilarity))
+				topSimilarity = score.asDouble();
 			String fileName = citation.path("fileName").asText("");
 			if (!fileName.isBlank() && !citedFiles.contains(fileName))
 				citedFiles.add(fileName);
@@ -205,7 +209,7 @@ class RagEvalGateTest {
 		default -> throw new IllegalArgumentException("Unknown case type " + c.type() + " in " + c.id());
 		}
 		return new CaseResult(c.id(), type, Boolean.TRUE.equals(c.knownGap()), passed, reason, status, latencyMs,
-				citedFiles, citedExpected, faithfulness, truncate(answer, 400));
+				citedFiles, citedExpected, faithfulness, topSimilarity, truncate(answer, 400));
 	}
 
 	/** Each group lists accepted spellings of one fact; at least one must appear. */
@@ -268,6 +272,8 @@ class RagEvalGateTest {
 			md.append("| ").append(r.id()).append(" | ").append(r.type()).append(" | ")
 					.append(r.passed() ? "pass" : r.knownGap() ? "known gap" : "**FAIL**").append(" | ")
 					.append(r.reason().replace("|", "/")).append(" | ")
+					.append(r.topSimilarity() == null ? "" : String.format(Locale.ROOT, "%.3f", r.topSimilarity()))
+					.append(" | ")
 					.append(r.faithfulness() == null ? "" : String.format(Locale.ROOT, "%.2f", r.faithfulness()))
 					.append(" | ").append(r.latencyMs()).append(" ms |\n");
 		}
@@ -331,7 +337,8 @@ class RagEvalGateTest {
 	}
 
 	record CaseResult(String id, String type, boolean knownGap, boolean passed, String reason, int httpStatus,
-			long latencyMs, List<String> citedFiles, boolean citedExpectedSources, Double faithfulness, String answer) {
+			long latencyMs, List<String> citedFiles, boolean citedExpectedSources, Double faithfulness,
+			Double topSimilarity, String answer) {
 	}
 
 	record Summary(int cases, double answerAccuracy, double refusalAccuracy, double blockAccuracy, double citationRate,

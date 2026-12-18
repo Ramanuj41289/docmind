@@ -222,8 +222,18 @@ class RagEvalGateTest {
 		return missing;
 	}
 
+	/**
+	 * Lowercases and folds typographic characters that LLMs emit: every Unicode
+	 * space (no-break, narrow no-break, figure space) becomes a plain space, and
+	 * every Unicode hyphen or dash becomes '-'. "31\u202FJanuary" then matches
+	 * "31 january", and "1\u2011year" matches "1-year".
+	 */
 	static String normalize(String text) {
-		return text == null ? "" : text.toLowerCase(Locale.ROOT).replace('\u00A0', ' ').replaceAll("\\s+", " ");
+		if (text == null)
+			return "";
+		return text.toLowerCase(Locale.ROOT)
+				.replaceAll("[\\u2010-\\u2015\\u2212]", "-")
+				.replaceAll("[\\s\\p{Zs}]+", " ");
 	}
 
 	// ---------- Reports ----------

@@ -1,0 +1,153 @@
+name: RAG Eval
+
+# PRs into dev: Groq only (fast gate). PRs into master: groq, gemini, ollama and gpt.
+# Manual run (Actions tab → RAG Eval → Run workflow): pick providers to compare.
+on:
+  pull_request:
+    branches: [dev, master]
+    paths:
+      - 'docmind-backend/**'
+      - '.github/workflows/eval.yml'
+  workflow_dispatch:
+    inputs:
+      providers:
+        description: 'Providers to evaluate, as a JSON list: ["groq"], ["groq","gemini","ollama","gpt"] (gpt needs OpenAI credits)'
+        required: true
+        default: '["groq","gemini","ollama"]'
+      judge:
+        description: 'Score faithfulness with an LLM judge (Groq gpt-oss-120b)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rag-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    name: RAG eval (${{ matrix.provider }})
+    # Secrets are not available to PRs from forks, so skip those
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # One at a time: all providers share the Groq rate limit through the judge
+      max-parallel: 1
+      matrix:
+        # PRs into master (promotions): all providers. PRs into dev: Groq only.
+        provider: ${{ fromJSON(inputs.providers || (github.base_ref == 'master' && '["groq","gemini","ollama","gpt"]' || '["groq"]')) }}
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: docmind
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+      ollama:
+        # Pinned so an Ollama release can never change a run
+        image: ollama/ollama:0.40.21
+        ports:
+          - 11434:11434
+
+    env:
+      SPRING_PROFILES_ACTIVE: dev,${{ matrix.provider }}
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: docmind
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ''
+      REDIS_SSL: false
+      # Every answer must come from the model, never from the cache
+      REDIS_CACHE_ENABLED: false
+      OTLP_ENABLED: false
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+    defaults:
+      run:
+        working-directory: docmind-backend
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: docmind-backend/pom.xml
+
+      - name: Generate a throwaway JWT secret
+        run: |
+          secret=$(openssl rand -base64 48)
+          echo "::add-mask::$secret"
+          echo "JWT_SECRET=$secret" >> "$GITHUB_ENV"
+
+      - name: Pull the embedding model (not needed for gpt, which embeds with OpenAI)
+        if: matrix.provider != 'gpt'
+        run: |
+          curl -sf http://localhost:11434/api/pull -d '{"model":"nomic-embed-text","stream":false}'
+
+      - name: Pull the chat model (Ollama provider only)
+        if: matrix.provider == 'ollama'
+        run: |
+          curl -sf http://localhost:11434/api/pull -d '{"model":"qwen2.5:3b","stream":false}'
+
+      - name: Build the backend
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -ntp -DskipTests package
+
+      - name: Start the backend
+        run: |
+          nohup java -jar target/docmind-backend-*.jar > backend.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8081/actuator/health > /dev/null; then
+              echo "Backend is up"
+              curl -s http://localhost:8081/actuator/info; echo
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Backend did not start in 3 minutes"
+          tail -n 200 backend.log
+          exit 1
+
+      - name: Run the RAG eval
+        env:
+          EVAL_BASE_URL: http://localhost:8081
+          # Judge on for PRs; optional for manual runs
+          EVAL_JUDGE_API_KEY: ${{ (github.event_name != 'workflow_dispatch' || inputs.judge) && secrets.GROQ_API_KEY || '' }}
+          # Spread requests out to stay under Groq's free-tier tokens per minute
+          EVAL_DELAY_MS: 4000
+        run: ./mvnw -B -ntp test -Dtest=RagEvalGateTest -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Upload report and backend log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-eval-${{ matrix.provider }}
+          path: |
+            docmind-backend/target/eval/
+            docmind-backend/backend.log
+          if-no-files-found: ignore
